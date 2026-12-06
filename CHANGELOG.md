@@ -6,6 +6,24 @@ All notable changes to this project are documented here.
 
 ---
 
+## [3.16.15] — unreleased
+
+One monitoring-plane alerting fix (T-0741): an Omada controller we could not read raised no alert, so a monitor could hold "up" indefinitely with nobody told.
+
+### Fixed
+- **An unreadable Omada controller now sends one operator alert per unreadable window.** Since 3.16.13 a controller-read failure is *indeterminate* rather than a fabricated device outage, and a monitor whose every check is indeterminate holds its previous status. That is right for a dead token, but the fault was then recorded only in the admin-only event log and in the controller's last error — no webhook, no email. During a site-wide power or WAN loss, which takes out the access point *and* the controller together, the monitor read "up" on the public page indefinitely and no alert was sent. Once a controller has been unreadable for **2 minutes**, one alert now goes out through the configured webhooks (email-format webhooks included), scoped to the **controller**: six monitors on one controller produce one alert that names all six and says their held status is **not verified**. A matching "readable again" alert follows when a read succeeds. The alert is routed to the groups of the affected monitors, exactly as their own alerts would be, and follows the existing quiet-hours and `fire_on_down` / `fire_on_recovery` settings. The 2-minute wait stops a controller that fails one probe and answers the next from sending an alert/recovery pair per blip — the same reason monitors carry a failure threshold.
+- **An indeterminate check no longer renders as a failed check under an "up" service.** The public serializer mapped `ok: source.ok === true || source.ok === 1`, so an indeterminate check (`ok: null`) was published as `ok: false` — a red check inside a green service. It is now published as `ok: null`, and both the status page and the admin detail view show it as a neutral grey chip.
+
+### Notes
+- The alert carries our own description of the fault (`authentication to the controller is failing`, `the controller is not reachable`, …), **not** the controller's error text. That text is controller-supplied, and external payloads (Slack/Discord markdown, Telegram and email HTML) are the sink the 3.16.13 security review kept it out of. The exact error remains in Manage → Omada controllers.
+- Public email subscribers are **not** sent controller-health alerts: they subscribe to service status, and controller health is internal.
+- If every monitor on the controller is inside a maintenance window the alert is held, and it is sent once the window ends if the controller is still unreadable.
+- The generic JSON webhook format reports these as `event: "controller.unreadable"` / `"controller.recovered"` with a `controller` object (`id`, `name`, `state`, `fault`, `unreadable_since`, `minutes`, `affected_monitors`), so a consumer can tell them apart from `server.down`.
+- Whether the public page should stop showing a held "up" after N blind polls is a separate product decision (T-0982); this release does not change public overall status.
+- 25 tests in `test/v31615-controller-health-alert.test.js`, run against the real functions with a controllable clock. Mutation-tested: removing the synchronous claim fails 9 tests, the 2-minute threshold 2, the recovery pairing 2, the recovery alert 3, the maintenance hold 1, the claim release 1, the disabled-monitor filter 2, the controller wording 1, the generic event type 1, adding subscriber mail 2, the serializer change 2, the neutral chip 1. Baseline 0.
+
+---
+
 ## [3.16.14] — 2026-11-25
 
 One incident data-quality fix (T-0836): two resolve paths raced on the same poll, each with its own clock, and could store an incident whose `ended_at` was **before** its `started_at`.

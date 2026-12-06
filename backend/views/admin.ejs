@@ -537,6 +537,8 @@ body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:1
 #mainArea .dv-chip-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
 #mainArea .dv-chip.ok   .dv-chip-dot{background:var(--green)}
 #mainArea .dv-chip.fail .dv-chip-dot{background:var(--red)}
+#mainArea .dv-chip.unknown{border-color:var(--border)}
+#mainArea .dv-chip.unknown .dv-chip-dot{background:var(--text-2)}
 #mainArea .dv-chip-label {font-weight:500;color:var(--text-hi)}
 #mainArea .dv-chip-detail{font-family:var(--mono);font-size:11px;color:var(--text-2);padding-left:6px;border-left:1px solid var(--border)}
 
@@ -2938,7 +2940,7 @@ function renderDetail(s, uptime, heartbeat, incidents, responseSeries){
 
   const checkChips = (s.checks||[]).map(c => {
     const lbl     = c.type==="ping"?"Ping":c.type==="tcp"?`TCP :${c.port}`:c.type==="udp"?`UDP :${c.port}`:"HTTP";
-    const chipCls = c.ok ? "ok" : "fail";
+    const chipCls = c.ok ? "ok" : (c.ok === null || c.indeterminate) ? "unknown" : "fail";
     return `<div class="dv-chip ${chipCls}">
       <div class="dv-chip-dot"></div>
       <span class="dv-chip-label">${_escHtml(lbl)}</span>

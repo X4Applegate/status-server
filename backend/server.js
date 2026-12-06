@@ -2091,8 +2091,23 @@ function omadaCheckFailure(type, e, controllerId) {
 // One warning per controller per unreadable window, not one per monitor per poll.
 // Six monitors on one controller previously produced six "outages"; they now produce a
 // single controller-health warning that names the real fault.
-const _omadaUnreadable = {}; // controllerId -> { since, lastMsg, loggedAt }
+const _omadaUnreadable = {}; // controllerId -> { since, lastMsg, loggedAt, alerted }
 const OMADA_UNREADABLE_RELOG_MS = 10 * 60_000;
+
+// Operator alert for an unreadable controller (T-0741). Before this the fault reached
+// only the admin-only log buffer and status_omada_controllers.last_error. When every
+// check on a monitor is indeterminate pollAll() holds the last status, so a site-wide
+// power or WAN loss that takes out the device AND its controller left the monitor
+// reading "up" while nobody was told. One alert per unreadable window, scoped to the
+// controller (see fireControllerHealthAlert), closes that gap.
+//
+// The alert waits until the window has been open this long. A controller that fails
+// one probe and answers the next opens and closes a window inside a single poll, and
+// alerting on that would send an unreadable/readable pair per blip -- the same reason
+// monitors carry a failure_threshold. Notes keep arriving every poll while the
+// controller stays unreadable (an auth backoff throws a plane error too), so the first
+// note past the threshold sends it.
+const OMADA_UNREADABLE_ALERT_AFTER_MS = 2 * 60_000;
 
 // Controller-supplied text is untrusted: it reaches the log stream, the admin UI and
 // status_omada_controllers.last_error. Strip control characters and angle brackets and
@@ -2110,7 +2125,7 @@ function omadaNoteControllerUnreadable(controllerId, rawMsg, kind) {
   const prev = _omadaUnreadable[key];
   let wroteNew = false;
   if (!prev) {
-    _omadaUnreadable[key] = { since: now, lastMsg: msg, loggedAt: now };
+    _omadaUnreadable[key] = { since: now, lastMsg: msg, loggedAt: now, alerted: false };
     wroteNew = true;
     addLog({ level:"error", server:"omada", check:"CONTROLLER",
       message:`Omada controller ${key} unreadable (${kind}): ${msg} - monitors on this controller are INDETERMINATE, not down` });
@@ -2120,6 +2135,17 @@ function omadaNoteControllerUnreadable(controllerId, rawMsg, kind) {
     const mins = Math.round((now - prev.since) / 60000);
     addLog({ level:"error", server:"omada", check:"CONTROLLER",
       message:`Omada controller ${key} still unreadable after ${mins} min (${kind}): ${msg}` });
+  }
+  const win = _omadaUnreadable[key];
+  if (!win.alerted && now - win.since >= OMADA_UNREADABLE_ALERT_AFTER_MS) {
+    // Claim synchronously: every monitor on this controller notes the fault in the
+    // same poll, concurrently, and only one of them may send. If the alert was not
+    // sent (all affected monitors are in maintenance) release the claim, so a window
+    // that outlasts the maintenance still alerts once it ends.
+    win.alerted = true;
+    fireControllerHealthAlert(controllerId, { state:"unreadable", kind, since: win.since, now })
+      .then(sent => { if (sent === false && _omadaUnreadable[key] === win) win.alerted = false; })
+      .catch(() => {});
   }
   // Write only when the message actually changed. Previously this ran on EVERY failure,
   // which is up to 24 writes per poll through the LTE probe loop, and it clobbered a
@@ -2152,9 +2178,14 @@ function omadaNoteControllerReadable(controllerId) {
   const prev = _omadaUnreadable[key];
   if (!prev) return;
   delete _omadaUnreadable[key];
-  const mins = Math.round((Date.now() - prev.since) / 60000);
+  const now = Date.now();
+  const mins = Math.round((now - prev.since) / 60000);
   addLog({ level:"info", server:"omada", check:"CONTROLLER",
     message:`Omada controller ${key} readable again after ${mins} min - monitor states are authoritative again` });
+  // Pair the recovery with the alert: a window too short to alert stays silent here too.
+  if (prev.alerted) {
+    fireControllerHealthAlert(controllerId, { state:"readable", since: prev.since, now }).catch(() => {});
+  }
   if (typeof db !== "undefined" && db && db.query) {
     db.query("UPDATE status_omada_controllers SET last_error=NULL WHERE id=?", [controllerId]).catch(() => {});
   }
@@ -3159,10 +3190,16 @@ function buildWebhookPayload(format, evt) {
   // evt: { server, host, status, previous, cause, checks, time, isRecovery, isTest, dashboardUrl, webhookName }
   const displayTime = fmtWebhookTime(evt.time);
   const emoji = evt.isTest ? "🧪" : evt.isRecovery ? "✅" : (evt.status === "down" ? "🚨" : "🟠");
-  const statusLabel = evt.isTest ? "Test" : evt.isRecovery ? "Recovered" : (evt.status === "down" ? "Down" : "Degraded");
+  // A controller-health event (T-0741) is about the monitoring plane, not a service, so
+  // it gets its own noun and verb rather than reading as "Service is DEGRADED".
+  const isController = evt.kind === "controller";
+  const noun  = isController ? "Controller" : "Service";
+  const statusLabel = evt.isTest ? "Test" : evt.isRecovery ? (isController ? "Readable" : "Recovered")
+                    : isController ? "Unreadable" : (evt.status === "down" ? "Down" : "Degraded");
   const statusEmoji = evt.isTest ? "🧪" : evt.isRecovery ? "🟢" : (evt.status === "down" ? "🔴" : "🟠");
-  const verb  = evt.isTest ? "— Test Alert" : evt.isRecovery ? "Recovered" : (evt.status === "down" ? "is DOWN" : "is DEGRADED");
-  const title = `${emoji} Service ${verb}`;
+  const verb  = evt.isTest ? "— Test Alert" : evt.isRecovery ? (isController ? "readable again" : "Recovered")
+              : isController ? "is UNREADABLE" : (evt.status === "down" ? "is DOWN" : "is DEGRADED");
+  const title = `${emoji} ${noun} ${verb}`;
 
   if (format === "discord") {
     const fields = [
@@ -3205,7 +3242,7 @@ function buildWebhookPayload(format, evt) {
         }).join("\n")
       : null;
     const blocks = [
-      { type: "header", text: { type: "plain_text", text: `${emoji} Service ${verb}`, emoji: true } },
+      { type: "header", text: { type: "plain_text", text: `${emoji} ${noun} ${verb}`, emoji: true } },
       { type: "section", fields: [
         { type: "mrkdwn", text: `*Service:*\n${evt.server}` },
         { type: "mrkdwn", text: `*Status:*\n${statusEmoji} ${statusLabel}` }
@@ -3228,7 +3265,7 @@ function buildWebhookPayload(format, evt) {
       blocks.push({ type: "context", elements: [{ type: "mrkdwn", text: `Added by ${evt.webhookName}` }] });
     }
     return {
-      text: `${emoji} Service ${verb}: ${evt.server} (${evt.host})`,
+      text: `${emoji} ${noun} ${verb}: ${evt.server} (${evt.host})`,
       attachments: [{ color, blocks }]
     };
   }
@@ -3243,7 +3280,7 @@ function buildWebhookPayload(format, evt) {
     const html = `
       <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;background:#0d1117;border:1px solid #30363d;border-radius:12px;overflow:hidden">
         <div style="background:${evt.isTest ? '#5865f2' : evt.isRecovery ? '#10e88a' : evt.status === 'down' ? '#ff3d5a' : '#ff8c2a'};padding:20px 24px">
-          <h1 style="margin:0;font-size:20px;font-weight:700;color:#fff">${emoji} Service ${verb}</h1>
+          <h1 style="margin:0;font-size:20px;font-weight:700;color:#fff">${emoji} ${noun} ${verb}</h1>
         </div>
         <div style="padding:24px">
           <table style="width:100%;border-collapse:collapse;font-size:14px;color:#c9d1d9">
@@ -3294,7 +3331,7 @@ function buildWebhookPayload(format, evt) {
       themeColor,
       summary:       `${statusEmoji} ${evt.server} ${verb}`,
       sections: [{
-        activityTitle:    `${emoji} Service ${verb}`,
+        activityTitle:    `${emoji} ${noun} ${verb}`,
         activitySubtitle: evt.webhookName ? `Applegate Monitor · ${evt.webhookName}` : "Applegate Monitor",
         facts,
         markdown: true
@@ -3324,7 +3361,7 @@ function buildWebhookPayload(format, evt) {
         }).join("\n")
       : null;
     const lines = [
-      `${emoji} <b>Service ${verb}</b>`,
+      `${emoji} <b>${noun} ${verb}</b>`,
       "",
       `<b>Service:</b> ${evt.server}`,
       `<b>Host:</b> ${evt.host}`,
@@ -3419,14 +3456,15 @@ function buildWebhookPayload(format, evt) {
 
   // generic
   return {
-    event: evt.isTest ? "webhook.test" : evt.isRecovery ? "server.recovered" : "server.down",
+    event: evt.isTest ? "webhook.test" : evt.event || (evt.isRecovery ? "server.recovered" : "server.down"),
     server: evt.server,
     host: evt.host,
     status: evt.status,
     previous: evt.previous,
     cause: evt.cause || null,
     time: evt.time,
-    dashboard_url: evt.dashboardUrl || null
+    dashboard_url: evt.dashboardUrl || null,
+    ...(evt.controller ? { controller: evt.controller } : {})
   };
 }
 
@@ -3901,6 +3939,96 @@ async function fireSubscriberEmails(evt) {
   } catch(e) {
     addLog({ level:"error", server:"subscriptions", message:`fireSubscriberEmails error: ${e.message}` });
   }
+}
+
+// -- Controller-health alerts (T-0741) ----------------------------------------
+// Our own wording for each OmadaPlaneError kind. The controller's error text is NOT put
+// into the alert: it is controller-supplied, and external payloads (Slack/Discord
+// markdown, Telegram/email HTML) are exactly the sink the T-0487 security review kept
+// it out of. The admin UI shows it as the controller's last error.
+const OMADA_CONTROLLER_FAULT_TEXT = {
+  auth:    "authentication to the controller is failing",
+  timeout: "the controller is not reachable",
+  http:    "the controller returned an HTTP error",
+  api:     "the controller API returned an error",
+};
+const CONTROLLER_ALERT_MAX_LISTED = 10;
+
+// Pure: build the fireWebhooks() event for a controller-health transition. `monitors`
+// are the enabled monitor defs with an Omada check on this controller.
+function buildControllerHealthEvent({ controllerId, name, host, state, kind, since, now, monitors }) {
+  const recovered = state === "readable";
+  const at    = Number.isFinite(now) ? now : Date.now();
+  const mins  = Number.isFinite(since) ? Math.max(0, Math.round((at - since) / 60000)) : 0;
+  const clean = s => String(s == null ? "" : s).replace(/[\x00-\x1f\x7f<>]/g, " ").trim().slice(0, 120);
+  const label = name ? `Omada controller "${clean(name)}"` : `Omada controller #${clean(controllerId)}`;
+  const list  = Array.isArray(monitors) ? monitors : [];
+  const names = list.map(d => clean(d && d.name)).filter(Boolean);
+  const shown = names.slice(0, CONTROLLER_ALERT_MAX_LISTED).join(", ")
+              + (names.length > CONTROLLER_ALERT_MAX_LISTED ? `, +${names.length - CONTROLLER_ALERT_MAX_LISTED} more` : "");
+  const groupIds = [...new Set(list.flatMap(d => (d && Array.isArray(d.group_ids)) ? d.group_ids : []))];
+  const fault = OMADA_CONTROLLER_FAULT_TEXT[kind] || "the controller could not be read";
+  const cause = recovered
+    ? `${label} is readable again after ${mins} min. Monitor states on it are verified again.`
+    : `${label} has been unreadable for ${mins} min: ${fault}. ` +
+      `${names.length} monitor(s) on it are INDETERMINATE and holding their last known status, ` +
+      `which is NOT verified${names.length ? `: ${shown}` : ""}. ` +
+      `The controller's last error is in Manage → Omada controllers.`;
+  return {
+    kind:           "controller",
+    event:          recovered ? "controller.recovered" : "controller.unreadable",
+    server:         label,
+    host:           host ? clean(host) : "Omada controller",
+    status:         recovered ? "readable" : "unreadable",
+    previous:       recovered ? "unreadable" : "readable",
+    cause,
+    checks:         [],
+    time:           new Date(at).toISOString(),
+    isRecovery:     recovered,
+    serverGroupIds: groupIds,
+    controller: {
+      id:                controllerId,
+      name:              name ? clean(name) : null,
+      state:             recovered ? "readable" : "unreadable",
+      fault:             recovered ? null : (OMADA_CONTROLLER_FAULT_TEXT[kind] ? kind : "unknown"),
+      unreadable_since:  Number.isFinite(since) ? new Date(since).toISOString() : null,
+      minutes:           mins,
+      affected_monitors: names,
+    },
+  };
+}
+
+// Send one controller-health alert. Scoped to the CONTROLLER, not per monitor: six
+// monitors on one dead controller produce one alert that names them. Delivered through
+// the configured webhooks (email-format hooks included) and routed to the groups of the
+// monitors that went blind, the same routing their own alerts use. Public email
+// subscribers are deliberately NOT notified: they subscribe to service status, and
+// controller health is an internal monitoring-plane fact.
+//
+// Resolves false when nothing was sent because every affected monitor is inside a
+// maintenance window (planned site work going dark is expected), so the caller can
+// retry once the window ends; true otherwise.
+async function fireControllerHealthAlert(controllerId, info) {
+  const id = String(controllerId);
+  const monitors = serverConfig.filter(def =>
+    def.enabled !== false &&
+    (def.checks || []).some(c => String(c.type || "").startsWith("omada_") && String(c.controller_id) === id));
+  if (info.state !== "readable" && monitors.length && monitors.every(def => isUnderMaintenance(def.id))) {
+    return false;
+  }
+  let name = null, host = null;
+  try {
+    const [rows] = await db.query("SELECT name, base_url FROM status_omada_controllers WHERE id=?", [controllerId]);
+    if (rows.length) {
+      name = rows[0].name || null;
+      try { host = new URL(rows[0].base_url).host; } catch (_) { host = null; }
+    }
+  } catch (_) { /* the name is cosmetic -- still alert */ }
+  const evt = buildControllerHealthEvent({ controllerId, name, host, monitors, ...info });
+  addLog({ level: evt.isRecovery ? "info" : "error", server:"omada", check:"CONTROLLER",
+    message:`Controller-health alert: ${evt.server} ${evt.isRecovery ? "readable again" : "unreadable"} (${monitors.length} monitor(s) affected)` });
+  await fireWebhooks(evt);
+  return true;
 }
 
 // -- Poll ----------------------------------------------------------------------

@@ -38,11 +38,19 @@ function serializePublicCertificate(cert) {
   return Object.keys(safe).length ? safe : null;
 }
 
+// An indeterminate check (Omada controller unreadable, T-0487) learned nothing about
+// the device. Publishing it as ok:false showed a failed check inside an overall-"up"
+// service (T-0741); null is the honest value, and the page renders it neutrally.
+function publicCheckOk(source) {
+  if (source.indeterminate === true || source.ok === null) return null;
+  return source.ok === true || source.ok === 1;
+}
+
 function serializePublicCheck(check) {
   const source = check && typeof check === "object" && !Array.isArray(check) ? check : {};
   const result = {
     type: publicString(source.type, "service").slice(0, 64),
-    ok: source.ok === true || source.ok === 1,
+    ok: publicCheckOk(source),
   };
   const latency = publicLatency(source.response_ms);
   const cert = serializePublicCertificate(source.cert);

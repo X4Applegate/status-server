@@ -98,6 +98,8 @@ function buildOmadaClient() {
     // Declared later in server.js than the lifted block, so provide it here. The real
     // wiring is pinned by source assertions in the review-4 test.
     _deviceVariantById: {},
+    // Also declared later in server.js; v31615-controller-health-alert.test.js covers it.
+    fireControllerHealthAlert: async () => true,
     AbortSignal: { timeout: () => undefined },
     Date, Error, String, Array, Math, JSON, console,
   };
