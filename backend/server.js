@@ -3479,6 +3479,15 @@ function detectFormat(url) {
   return "generic";
 }
 
+// HTTP header values must be Latin-1 ByteStrings — Node's fetch throws on emoji or
+// other non-Latin-1 characters. ntfy decodes RFC 2047 encoded-words, so encode any
+// value that is not plain printable ASCII as =?UTF-8?B?<base64>?= (T-1208).
+function encodeHeaderValue(value) {
+  const s = String(value == null ? "" : value).replace(/[\r\n]+/g, " ");
+  if (/^[\x20-\x7e]*$/.test(s)) return s;
+  return `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`;
+}
+
 async function postWebhook(url, body) {
   // Validate and reconstruct from parsed components — breaks taint chain (SSRF hardening)
   let safeUrl;
@@ -3487,12 +3496,12 @@ async function postWebhook(url, body) {
   if (body && body._ntfy) {
     const headers = {
       "Content-Type":  "text/plain; charset=utf-8",
-      "Title":         body.title || "Applegate Monitor",
+      "Title":         encodeHeaderValue(body.title || "Applegate Monitor"),
       "Priority":      body.priority || "default",
-      "Tags":          (body.tags || []).join(","),
+      "Tags":          encodeHeaderValue((body.tags || []).join(",")),
       "User-Agent":    "applegate-monitor-webhook/1.0"
     };
-    if (body.click) headers["Click"] = body.click;
+    if (body.click) headers["Click"] = encodeHeaderValue(body.click);
     const r = await fetch(safeUrl, {
       method:  "POST",
       headers,
