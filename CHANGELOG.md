@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [3.16.16] — unreleased
+## [3.16.16] — 2026-12-07
 
 ### Fixed
 - **ntfy webhooks deliver again (T-1208).** Since 3.6.0 every ntfy alert put an emoji in its title (🚨/🟠/✅/🧪), which was sent as the HTTP `Title` header. Node's `fetch` rejects non-Latin-1 header values ("Cannot convert argument to a ByteString"), so every ntfy alert — down, recovery, test, controller — was dropped. Non-ASCII `Title`/`Tags`/`Click` values are now sent as RFC 2047 encoded-words (`=?UTF-8?B?…?=`), which ntfy decodes; CR/LF is stripped. A regression test posts through the real `fetch` to a local HTTP server.
