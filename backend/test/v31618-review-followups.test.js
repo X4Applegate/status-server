@@ -32,7 +32,7 @@ const FIXED_HOST_FETCHES = [
 ];
 
 test("every fetch to a configured host uses redirect: \"manual\"", () => {
-  const re = /await fetch\(/g;
+  const re = /await (?:undiciFetch|fetch)\(/g;
   let m, checked = 0;
   while ((m = re.exec(src))) {
     // The call's options end at the first "});" or ");" after the call.
@@ -48,7 +48,9 @@ test("every fetch to a configured host uses redirect: \"manual\"", () => {
 
 function loadPostWebhook() {
   const code = slice("function encodeHeaderValue", "async function sendEmailAlert");
-  return new Function("sanitizeRequestUrl", `${code}\nreturn postWebhook;`)(u => new URL(u).toString());
+  const { Agent, fetch } = require("undici");
+  return new Function("sanitizeRequestUrl", "UndiciAgent", "undiciFetch", "metadataLookup",
+    `${code}\nreturn postWebhook;`)(u => new URL(u).toString(), Agent, fetch, require("node:dns").lookup);
 }
 
 async function listen(handler) {
@@ -156,7 +158,9 @@ function loadWatchdog(ms) {
 
 test("runChecks wraps every check in the watchdog", () => {
   assert.match(src, /const CHECK_WATCHDOG_MS = 90_000;/);
-  assert.match(slice("async function runChecks", "\n}\n"), /withCheckWatchdog\(c, runOneCheck\(def, c\)\)/);
+  const rc = slice("async function runChecks", "\n}\n");
+  assert.match(rc, /const originals = list\.map\(c => runOneCheck\(def, c\)\)/);
+  assert.match(rc, /withCheckWatchdog\(list\[i\], p\)/);
   assert.match(slice("async function runOneCheck", "\n}\n"), /c = \{ \.\.\.c, timeout: clampCheckTimeout\(c\.timeout\) \}/);
 });
 
@@ -178,4 +182,159 @@ test("admin 'Failed to load' messages are escaped", () => {
   assert.doesNotMatch(admin, /innerHTML[^;\n]*\$\{e\.message\}/);
   const n = (admin.match(/empty-state">[^`]*\$\{_escHtml\(e\.message\)\}/g) || []).length;
   assert.ok(n >= 9, `expected >= 9 escaped error sinks, saw ${n}`);
+});
+
+
+// ---- review round 1 of v3.16.18 ------------------------------------------------
+
+function loadAddressGuards() {
+  const code = slice("const CONTROLLER_BLOCKLIST", "async function assertAllowedControllerHost");
+  return new Function("net", "require", `${code}\nreturn { isPrivateOrLocalIp, ipInList, METADATA_BLOCKLIST, guardedLookup, controllerLookup, metadataLookup };`)(require("node:net"), require);
+}
+
+test("controller address check covers all of loopback, CGNAT, 0/8 and IPv4-mapped forms", () => {
+  const { isPrivateOrLocalIp } = loadAddressGuards();
+  for (const bad of ["127.0.0.1", "127.0.0.2", "127.255.255.254", "0.1.2.3", "10.8.0.1", "100.64.1.1",
+                     "169.254.169.254", "172.16.0.1", "192.168.1.1", "224.0.0.1",
+                     "::1", "::", "::ffff:7f00:1", "::ffff:127.0.0.1", "::ffff:a9fe:a9fe", "fd00::1", "fe80::1", "[::1]"]) {
+    assert.strictEqual(isPrivateOrLocalIp(bad), true, bad);
+  }
+  for (const ok of ["8.8.8.8", "1.1.1.1", "50.191.208.171", "2606:4700:4700::1111", "network.example.com"]) {
+    assert.strictEqual(isPrivateOrLocalIp(ok), false, ok);
+  }
+});
+
+test("sanitizeRequestUrl blocks metadata in every normalised form but keeps LAN monitoring", () => {
+  const code = slice("const CONTROLLER_BLOCKLIST", "async function assertAllowedControllerHost")
+    + slice("const BLOCKED_METADATA_HOSTS", "function sanitizePathSegment");
+  const { sanitizeRequestUrl } = new Function("net", "require", `${code}\nreturn { sanitizeRequestUrl };`)(require("node:net"), require);
+  for (const bad of ["http://169.254.169.254/latest/", "http://[::ffff:169.254.169.254]/", "http://[::ffff:a9fe:a9fe]/",
+                     "http://metadata.google.internal./computeMetadata/v1/", "http://169.254.170.2/", "http://[fd00:ec2::254]/"]) {
+    assert.throws(() => sanitizeRequestUrl(bad), /metadata/, bad);
+  }
+  for (const ok of ["http://10.8.0.1:9108/", "http://192.168.1.10/", "https://example.com/x?y=1"]) {
+    assert.doesNotThrow(() => sanitizeRequestUrl(ok), ok);
+  }
+});
+
+test("guardedLookup refuses a blocked resolution in both call shapes and passes others", async () => {
+  const { guardedLookup } = loadAddressGuards();
+  const isLoop = a => a === "127.0.0.1" || a === "::1";
+  const blocked = guardedLookup(isLoop, "test");
+  const open = guardedLookup(() => false, "test");
+  const call = (fn, opts) => new Promise(r => fn("localhost", opts, (err, addr, fam) => r({ err, addr, fam })));
+  for (const opts of [{}, { all: true }, 0]) {
+    const r = await call(blocked, opts);
+    assert.ok(r.err, `expected refusal for ${JSON.stringify(opts)}`);
+    assert.strictEqual(r.err.code, "EADDRBLOCKED");
+  }
+  const one = await call(open, {});
+  assert.ok(isLoop(one.addr), JSON.stringify(one));
+  const all = await call(open, { all: true });
+  assert.ok(Array.isArray(all.addr) && all.addr.length >= 1);
+});
+
+test("a controller socket that resolves to a blocked address never connects (real undici)", async () => {
+  const { guardedLookup } = loadAddressGuards();
+  const { Agent, fetch } = require("undici");
+  let hits = 0;
+  const srv = await listen((req, res) => { hits++; res.end("{}"); });
+  const port = srv.server.address().port;
+  try {
+    const agent = new Agent({ connect: { lookup: guardedLookup(a => a === "127.0.0.1" || a === "::1", "controller") } });
+    await assert.rejects(fetch(`http://localhost:${port}/api/info`, { dispatcher: agent, redirect: "manual" }));
+    assert.strictEqual(hits, 0);
+    const okAgent = new Agent({ connect: { lookup: guardedLookup(() => false, "controller") } });
+    const r = await fetch(`http://localhost:${port}/api/info`, { dispatcher: okAgent, redirect: "manual" });
+    assert.strictEqual(r.status, 200);
+    await agent.close(); await okAgent.close();
+  } finally { srv.server.close(); }
+});
+
+test("requests that pass a dispatcher use undici's own fetch", () => {
+  assert.match(src, /const \{ Agent: UndiciAgent, fetch: undiciFetch \} = require\("undici"\);/);
+  const re = /await (undiciFetch|fetch)\(/g; let m;
+  while ((m = re.exec(src))) {
+    const rest = src.slice(m.index, m.index + 900);
+    const call = rest.slice(0, rest.search(/\}\s*\)\s*;|\)\s*;/) + 3);
+    if (call.includes("dispatcher:")) assert.strictEqual(m[1], "undiciFetch", call);
+  }
+});
+
+test("webhooks and HTTP checks refuse metadata addresses at connect time", () => {
+  const pw = slice("async function postWebhook", "async function sendEmailAlert");
+  assert.strictEqual((pw.match(/dispatcher: webhookAgent\(\)/g) || []).length, 2);
+  assert.match(src, /new UndiciAgent\(\{ connect: \{ lookup: metadataLookup \} \}\)/);
+  assert.match(slice("function httpCheck", "\nfunction udpCheck"), /const reqOpts = \{ timeout, lookup: metadataLookup \};/);
+});
+
+test("Omada token redirect is a base-URL error, not an auth failure", () => {
+  const tok = slice("async function omadaGetToken", "async function omadaAuthedGet");
+  const i = tok.indexOf("r.status >= 300 && r.status < 400");
+  const j = tok.indexOf("omadaNoteAuthFailure(controller.id, `token HTTP");
+  assert.ok(i > 0 && j > i, "redirect branch must come before the auth-failure branch");
+  assert.match(tok.slice(i, j), /OmadaPlaneError\([^)]*fix the base URL[^)]*"http"\)/);
+});
+
+test("outbound-heavy admin routes are rate limited per user", () => {
+  for (const r of ['post("/api/admin/webhooks/:id/test"', 'get("/api/admin/omada-controllers/:id/sites"',
+                   'get("/api/admin/omada-controllers/:id/sites/:siteId/devices"', 'get("/api/admin/unifi-controllers/:id/sites"',
+                   'get("/api/admin/unifi-controllers/:id/sites/:site/devices"', 'post("/api/admin/omada-controllers"',
+                   'put("/api/admin/omada-controllers/:id"', 'post("/api/admin/unifi-controllers"', 'put("/api/admin/unifi-controllers/:id"']) {
+    assert.ok(src.includes(`app.${r}, requireAuth, outboundLimiter,`), r);
+  }
+  assert.ok(src.includes('app.get("/api/admin/geocode", requireAuth, geocodeLimiter,'));
+  // No limiter keys on req.ip without ipKeyGenerator (express-rate-limit ERR_ERL_KEY_GEN_IPV6).
+  for (const m of src.matchAll(/keyGenerator:\s*([^\n]*)/g)) assert.doesNotMatch(m[1], /req\.ip/);
+});
+
+test("/api/refresh answers within a bounded wait", () => {
+  const route = slice('app.post("/api/refresh"', "\n});\n");
+  assert.match(route, /setTimeout\(\(\) => r\(true\), 15_000\)/);
+  assert.match(route, /pending:true/);
+});
+
+test("runChecks reports the in-flight release only after the real checks settle", async () => {
+  const code = slice("async function runChecks", "\nasync function runOneCheck");
+  let release;
+  const hung = new Promise(r => { release = r; });
+  const runOneCheck = (def, c) => c.type === "hang" ? hung : Promise.resolve({ type: c.type, ok: true });
+  const withCheckWatchdog = (c, p) => c.type === "hang" ? Promise.resolve({ type: "hang", ok: false, detail: "watchdog" }) : p;
+  const runChecks = new Function("runOneCheck", "withCheckWatchdog", `${code}\nreturn runChecks;`)(runOneCheck, withCheckWatchdog);
+  let settled = false;
+  const res = await runChecks({ checks: [{ type: "ping" }, { type: "hang" }] }, () => { settled = true; });
+  assert.strictEqual(res[1].detail, "watchdog");
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(settled, false, "must stay in flight while the hung check is still running");
+  release({ type: "hang", ok: true });
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(settled, true);
+});
+
+test("scriptCheck kills what the script left running in the background", { skip: !haveSh && "no /bin/sh", timeout: 10000 }, async () => {
+  const p = tmpScript("sleep 30 &\necho $!");
+  const r = await scriptCheck(p, 3000);
+  const pid = Number(r.detail);
+  assert.ok(pid > 1, JSON.stringify(r));
+  await new Promise(res => setTimeout(res, 300));
+  // Gone, or a zombie waiting to be reaped: inside a container whose PID 1 is a
+  // plain shell (the test harness), a killed orphan stays a zombie. In the
+  // image, tini reaps it.
+  const alive = () => {
+    try { process.kill(pid, 0); } catch (e) { if (e.code === "ESRCH") return false; throw e; }
+    try { return !/^\d+ \(.*\) Z/.test(fs.readFileSync(`/proc/${pid}/stat`, "utf8")); } catch { return false; }
+  };
+  assert.strictEqual(alive(), false, "background child must be gone");
+});
+
+test("scriptCheck caps the total output it keeps", () => {
+  const body = slice("function scriptCheck", "\n// TLS certificate expiry check");
+  assert.match(body, /if \(stdout\.length < 500\) stdout = \(stdout \+ d\.toString\(\)\)\.slice\(0, 500\)/);
+  assert.match(body, /detached: true/);
+  assert.match(body, /process\.kill\(-child\.pid, "SIGKILL"\)/);
+});
+
+test("api-keys load error is escaped too", () => {
+  assert.ok(admin.includes('Failed to load: ${_escHtml(d.error || r.statusText)}'));
+  assert.ok(!admin.includes('Failed to load: ${d.error || r.statusText}'));
 });

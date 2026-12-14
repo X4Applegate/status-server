@@ -7383,7 +7383,7 @@ async function loadApiKeyList(generation = managementLoadGeneration) {
     if (!managementLoadIsCurrent("apikeys", generation)) return;
     if (!r.ok) {
       const d = await r.json().catch(()=>({}));
-      if (managementLoadIsCurrent("apikeys", generation)) el.innerHTML = `<div class="empty-state">Failed to load: ${d.error || r.statusText}</div>`;
+      if (managementLoadIsCurrent("apikeys", generation)) el.innerHTML = `<div class="empty-state">Failed to load: ${_escHtml(d.error || r.statusText)}</div>`;
       return;
     }
     const keys = await r.json();

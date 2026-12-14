@@ -25,9 +25,10 @@ function sourceBetween(start, end) {
 
 // -- 1. SSRF: cloud-metadata block, LAN monitoring preserved --------------------
 function loadUrlSanitizer() {
+  const guards = sourceBetween("const CONTROLLER_BLOCKLIST", "async function assertAllowedControllerHost");
   const body = sourceBetween("const BLOCKED_METADATA_HOSTS", "function sanitizePathSegment");
-  const factory = new Function(`${body}; return { sanitizeRequestUrl, BLOCKED_METADATA_HOSTS };`);
-  return factory();
+  const factory = new Function("net", "require", `${guards}\n${body}; return { sanitizeRequestUrl, BLOCKED_METADATA_HOSTS };`);
+  return factory(require("node:net"), require);
 }
 
 test("sanitizeRequestUrl refuses cloud instance-metadata endpoints", () => {
