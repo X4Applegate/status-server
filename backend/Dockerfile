@@ -8,8 +8,17 @@ FROM node:26-alpine
 # rebuilds, which is the main source of "Fixable critical or high" findings
 # in Scout. Runs before we add our own packages so the cache invalidates
 # whenever upstream publishes new patches.
+#
+# ping: iputils ships /bin/ping setuid-root, the only SUID file in the image.
+# The bit is removed. iputils then uses unprivileged ICMP "ping sockets", which
+# Docker 20.10+ allows by default (net.ipv4.ping_group_range = 0 2147483647).
+# A file capability (setcap cap_net_raw) was tried instead and rejected: under
+# --cap-drop NET_RAW the kernel refuses to exec a binary whose file caps exceed
+# the bounding set, so ping would fail outright on hardened deployments.
+# wget: busybox's wget is enough for the HEALTHCHECK, so GNU wget is not added.
 RUN apk upgrade --no-cache \
- && apk add --no-cache iputils wget tini \
+ && apk add --no-cache iputils tini \
+ && chmod u-s /bin/ping \
  && rm -rf /var/cache/apk/*
 
 # Writable config directory owned by the built-in non-root `node` user.
@@ -19,7 +28,7 @@ WORKDIR /app
 
 # Copy manifests first for layer-cache friendliness, then install *only*
 # production deps from the committed lockfile for reproducible builds.
-COPY --chown=node:node package.json package-lock.json ./
+COPY package.json package-lock.json ./
 #
 # Then remove the npm CLI itself (and npx/corepack). The app never runs npm at
 # runtime, but the copy bundled with the Node image carries its own vendored
@@ -31,17 +40,19 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force \
            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
            /root/.npm /home/node/.npm
 
-# App source.
-COPY --chown=node:node server.js public-status.js public-status-serializer.js ./
-COPY --chown=node:node views ./views
-COPY --chown=node:node public ./public
+# App source, owned by root and only readable by the `node` user the app runs
+# as, so code execution inside the app cannot rewrite the app itself.
+COPY server.js public-status.js public-status-serializer.js ./
+COPY views ./views
+COPY public ./public
+# COPY keeps the build context's file modes; make sure `node` can read the code
+# even when the checkout was made under a restrictive umask.
+RUN chmod -R a+rX,go-w /app/package.json /app/package-lock.json /app/server.js /app/public-status.js /app/public-status-serializer.js /app/views /app/public
 
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV CHECK_INTERVAL=30000
 ENV CONFIG_PATH=/config/servers.json
-# Silences noisy npm telemetry nags at container start.
-ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 
 EXPOSE 3000
 

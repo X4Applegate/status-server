@@ -1805,7 +1805,10 @@ function countFlips(history, window) {
 const httpsNoCacheAgent = new https.Agent({ maxCachedSessions: 0, keepAlive: false });
 
 function httpCheck(url, expectedStatus=200, timeout=5000, showCert=true, contains="", notContains="") {
-  return new Promise(resolve => {
+  return new Promise(settle => {
+    // Every exit goes through resolve(), which also cancels the hard deadline.
+    let hardDeadline = null;
+    const resolve = v => { if (hardDeadline) clearTimeout(hardDeadline); settle(v); };
     // Guard against missing/malformed URLs and case-insensitive protocol detection —
     // "Https://example.com" (capital H) used to slip through startsWith("https") and crash
     // because the http module rejects https:// URLs.
@@ -1870,18 +1873,24 @@ function httpCheck(url, expectedStatus=200, timeout=5000, showCert=true, contain
       }
       if (!wantsBody) {
         resolve(result);
+        // Drain so a keep-alive socket can be reused, but never forever: an
+        // endless body would otherwise hold the socket after the check returned.
         res.resume();
+        const drainCap = setTimeout(() => res.destroy(), 10_000);
+        drainCap.unref?.();
+        res.on("close", () => clearTimeout(drainCap));
         return;
       }
       // Body-matching path: buffer up to MAX_BODY bytes, then match.
+      // At the cap the response is destroyed and matched as-is. It used to keep
+      // reading and discarding, so an upstream that never stopped sending held the
+      // socket open forever: the socket timeout only fires on silence.
       let size = 0;
       const chunks = [];
-      res.on("data", chunk => {
-        if (size >= MAX_BODY) return;
-        size += chunk.length;
-        chunks.push(chunk);
-      });
-      res.on("end", () => {
+      let matched = false;
+      const match = () => {
+        if (matched) return;
+        matched = true;
         const body = Buffer.concat(chunks).toString("utf8", 0, Math.min(size, MAX_BODY));
         const hasContains    = contains    ? body.includes(contains)    : true;
         const hasNotContains = notContains ? !body.includes(notContains) : true;
@@ -1898,9 +1907,23 @@ function httpCheck(url, expectedStatus=200, timeout=5000, showCert=true, contain
           }
         }
         resolve(result);
+      };
+      res.on("data", chunk => {
+        if (matched) return;
+        size += chunk.length;
+        chunks.push(chunk);
+        if (size >= MAX_BODY) { match(); res.destroy(); }
       });
+      res.on("end", match);
       res.on("error", e => resolve({ type:"http", url, ok:false, detail:`body read: ${e.message}` }));
     });
+    // `timeout` above is an idle timeout. A slow drip of bytes never trips it, so
+    // the whole check also has a hard deadline.
+    hardDeadline = setTimeout(() => {
+      req.destroy();
+      settle({ type:"http", url, ok:false, detail:"timeout (deadline)" });
+    }, (Number(timeout) || 5000) + 10_000);
+    hardDeadline.unref?.();
     req.on("error",   e  => resolve({ type:"http", url, ok:false, detail:e.message }));
     req.on("timeout", () => { req.destroy(); resolve({ type:"http", url, ok:false, detail:"timeout" }); });
   });
@@ -3027,11 +3050,27 @@ function tlsCertCheck(host, port = 443, warnDays = 14, timeout = 8000) {
   });
 }
 
+// A check's timeout comes from the monitor's saved JSON, which any monitor editor
+// controls. Unclamped, `timeout: 2147483647` held a socket open for ~25 days.
+// Missing/invalid values return undefined so each check keeps its own default.
+const CHECK_TIMEOUT_MIN_MS = 500;
+const CHECK_TIMEOUT_MAX_MS = 60_000;
+function clampCheckTimeout(v) {
+  if (v === undefined || v === null || v === "") return undefined;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return Math.min(Math.max(Math.round(n), CHECK_TIMEOUT_MIN_MS), CHECK_TIMEOUT_MAX_MS);
+}
+
+// Monitor ids whose checks are currently running; see pollAll().
+const _checksInFlight = new Set();
+
 async function runChecks(def) {
   return Promise.all((def.checks||[{type:"ping"}]).map(async c => {
     // Wrap every check in a try/catch so one malformed check (bad URL, etc.)
     // can never crash the poll loop or leak an unhandled rejection.
     try {
+      c = { ...c, timeout: clampCheckTimeout(c.timeout) };
       if (c.type==="ping")          return await pingCheck(def.host);
       if (c.type==="tcp")           return await tcpCheck(def.host, c.port, c.timeout);
       if (c.type==="http")          return await httpCheck(c.url, c.expectedStatus, c.timeout, c.show_cert !== false, c.contains || "", c.not_contains || "");
@@ -4167,11 +4206,17 @@ async function pollAll(force = false) {
     const interval = Math.max(5, def.poll_interval_sec || 30) * 1000;
     const last = _lastPolled[def.id] || 0;
     return (nowMs - last) >= interval;
-  })).filter(def => def.enabled !== false);
+  })).filter(def => def.enabled !== false && !_checksInFlight.has(def.id));
   if (!due.length) return;
   due.forEach(def => { _lastPolled[def.id] = nowMs; });
   await Promise.all(due.map(async def => {
-    const checks     = await runChecks(def);
+    // A monitor whose previous checks are still running is skipped (filter above)
+    // rather than started again on top of them. Without this a check that never
+    // finished was relaunched every interval, piling up sockets and buffers.
+    _checksInFlight.add(def.id);
+    let checks;
+    try { checks = await runChecks(def); }
+    finally { _checksInFlight.delete(def.id); }
     // Indeterminate checks (Omada controller unreadable) carry no device information, so
     // they may neither mark the monitor down nor vouch that it is up. If EVERY check is
     // indeterminate the monitor keeps its previous status instead of inventing one

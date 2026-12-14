@@ -14,6 +14,12 @@ A CVE cleanup of the container image plus three hardening fixes found in review.
 - **The image no longer ships the npm CLI — all 28 Trivy findings cleared (25 high, 3 medium).** A Trivy scan of the published `v3.16.16` image found 0 issues in Alpine and 0 in the app's own packages, but 28 in the copy of npm bundled with the Node base image (its vendored `tar`, `glob` and `minimatch`). The app never runs npm at runtime, so the Dockerfile now removes `npm`, `npx` and `corepack` right after `npm ci`. A rebuilt image scans clean: 0 OS and 0 Node.js findings.
 - **Ping checks no longer go through a shell, and a host can't be read as a ping option.** The ping check ran `exec(\`ping -c 2 -W 2 ${host}\`)`. The host filter already blocked shell metacharacters, but it allowed a leading `-`, so a host like `-c99999999` was parsed by `ping` as an option and the check never exited. It now uses `execFile` with `--` before the host and a 10-second hard timeout, and hosts starting with `-` are rejected.
 - **The admin log viewer escapes server names and messages (T-0739).** Log rows were built with `innerHTML` from raw `e.server` and `e.message`. Messages can carry upstream text (Omada/UniFi controller error strings) and server names are user-editable, so markup could run in an admin's browser. Both now go through the existing `_escHtml()` helper.
+- **Address picker escapes OpenStreetMap place names.** When a geocode lookup returned several matches, each `display_name` went into `innerHTML` raw. Anyone can edit an OpenStreetMap place name, so a crafted name could run script in the browser of an admin looking up an address. It now goes through `_escHtml()`.
+- **A monitor can no longer hold a check open indefinitely.** Three gaps let anyone who can edit a monitor tie up sockets and memory:
+  - an HTTP content check kept reading (and discarding) after its 1 MB cap, so an endless response never finished. It now closes the response at the cap, and every HTTP check has a hard deadline (its timeout + 10 s), because the socket timeout only fires on silence and a slow drip never trips it;
+  - a status-only HTTP check drained the body after returning, with no limit. The drain now stops after 10 s;
+  - check timeouts came straight from the monitor's JSON (`timeout: 2147483647` ≈ 25 days). They are now clamped to 0.5–60 s, and a monitor whose previous checks are still running is skipped instead of started again on top of them.
+- **Image hardening.** `/bin/ping` is no longer setuid-root (it was the only SUID file in the image); iputils uses unprivileged ICMP sockets instead, which Docker 20.10+ allows by default, and it still works under `--cap-drop NET_RAW`. GNU `wget` is no longer installed (BusyBox `wget` runs the healthcheck). App code is owned by root and read-only to the `node` user it runs as.
 - **`verify_tls` now fails closed.** Omada and UniFi controllers skipped TLS verification whenever `verify_tls` was falsy, so a `NULL` value (a restored dump or a manual `INSERT`) turned verification **off**. Verification is now skipped only when it was explicitly set to `0`/`false`.
 
 ### Fixed
@@ -21,10 +27,11 @@ A CVE cleanup of the container image plus three hardening fixes found in review.
 - **`express-rate-limit` deprecation warning at boot.** Switched to the named `rateLimit` export ahead of the default export's removal.
 
 ### Dependencies
-- In-range updates (supersedes Dependabot PR #77): express 5.3.0, express-rate-limit 8.7.6, google-auth-library 11.4.1, helmet 8.3.1, mysql2 3.26.6, nodemailer 10.6.7, pino 10.4.0, pino-pretty 13.2.0, undici 8.14.1. `npm audit`: 0 vulnerabilities. Major bumps (ejs 7, helmet 9) are deliberately left for a separate change.
+- In-range updates (supersedes Dependabot PR #77): express 5.3.0, express-session 1.19.0, express-rate-limit 8.7.6, google-auth-library 11.4.1, helmet 8.3.1, mysql2 3.26.6, nodemailer 10.6.7, pino 10.4.0, pino-pretty 13.2.0, undici 8.14.1. `npm audit`: 0 vulnerabilities. Major bumps (ejs 7, helmet 9) are deliberately left for a separate change.
 
 ### Notes
-- 8 new tests in `test/v31617-cve-hardening.test.js`, including a real `ping` against loopback. 7 of the 8 fail against the 3.16.16 code. Full suite with the live-MariaDB harness: **420 pass, 0 fail**.
+- 15 new tests in `test/v31617-cve-hardening.test.js`, including a real `ping` against loopback and real HTTP servers that stream forever or drip slowly. Each fix was mutation-tested: removing it turns its test red.
+- Reviewed by one independent code reviewer and two independent security reviewers before release.
 
 ---
 

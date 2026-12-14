@@ -35,12 +35,12 @@ test("shared enterprise assets are loaded by the head partial and served from /a
   );
   assert.match(
     dockerfile,
-    /COPY\s+--chown=node:node\s+public\s+\.\/public/,
+    /COPY\s+(?:--chown=\S+\s+)?public\s+\.\/public/,
     "expected the production image to include the shared enterprise assets",
   );
   assert.match(
     dockerfile,
-    /COPY\s+--chown=node:node\s+server\.js\s+public-status\.js\s+public-status-serializer\.js\s+\.\//,
+    /COPY\s+(?:--chown=\S+\s+)?server\.js\s+public-status\.js\s+public-status-serializer\.js\s+\.\//,
     "expected the production image to include the anonymous response serializer",
   );
 });
