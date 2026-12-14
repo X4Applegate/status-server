@@ -2701,7 +2701,7 @@ function renderLogs(){
     else if (e.server === "system") { cls += " sys";  ic = "*"; }
     else                          { cls += " ok";     ic = "+"; }
     if (i === 0) cls += " new-entry";
-    return `<div class="${cls}"><span class="log-ts">${fmt(e.ts)}</span><span class="log-icon">${ic}</span><span class="log-server">${e.server||"system"}</span><span class="log-msg">${e.message||e.msg||""}</span></div>`;
+    return `<div class="${cls}"><span class="log-ts">${fmt(e.ts)}</span><span class="log-icon">${ic}</span><span class="log-server">${_escHtml(e.server||"system")}</span><span class="log-msg">${_escHtml(e.message||e.msg||"")}</span></div>`;
   }).join("");
   if (autoScroll) body.scrollTop = 0;
 }
@@ -4399,7 +4399,7 @@ async function geocodeAddress() {
       list.innerHTML = data.map((d, i) =>
         `<div class="geo-pick-row" onclick="_pickGeoResult(${i})">
           <span style="font-family:var(--mono);font-size:11px;color:var(--blue);flex-shrink:0">${parseFloat(d.lat).toFixed(5)}, ${parseFloat(d.lon).toFixed(5)}</span>
-          <span style="color:var(--text-hi);font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.display_name}</span>
+          <span style="color:var(--text-hi);font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_escHtml(d.display_name)}</span>
         </div>`
       ).join("");
     }
