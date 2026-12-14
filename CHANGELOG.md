@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [3.16.17] — Unreleased
+## [3.16.17] — 2026-12-14
 
 A CVE cleanup of the container image plus three hardening fixes found in review.
 
