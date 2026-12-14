@@ -194,7 +194,7 @@ function loadAddressGuards() {
 
 test("controller address check covers all of loopback, CGNAT, 0/8 and IPv4-mapped forms", () => {
   const { isPrivateOrLocalIp } = loadAddressGuards();
-  for (const bad of ["127.0.0.1", "127.0.0.2", "127.255.255.254", "0.1.2.3", "10.8.0.1", "100.64.1.1",
+  for (const bad of ["2002:7f00:1::1", "2001:0:1::1", "192.88.99.1", "127.0.0.1", "127.0.0.2", "127.255.255.254", "0.1.2.3", "10.8.0.1", "100.64.1.1",
                      "169.254.169.254", "172.16.0.1", "192.168.1.1", "224.0.0.1",
                      "::1", "::", "::ffff:7f00:1", "::ffff:127.0.0.1", "::ffff:a9fe:a9fe", "fd00::1", "fe80::1", "[::1]"]) {
     assert.strictEqual(isPrivateOrLocalIp(bad), true, bad);
@@ -209,10 +209,10 @@ test("sanitizeRequestUrl blocks metadata in every normalised form but keeps LAN 
     + slice("const BLOCKED_METADATA_HOSTS", "function sanitizePathSegment");
   const { sanitizeRequestUrl } = new Function("net", "require", `${code}\nreturn { sanitizeRequestUrl };`)(require("node:net"), require);
   for (const bad of ["http://169.254.169.254/latest/", "http://[::ffff:169.254.169.254]/", "http://[::ffff:a9fe:a9fe]/",
-                     "http://metadata.google.internal./computeMetadata/v1/", "http://169.254.170.2/", "http://[fd00:ec2::254]/"]) {
+                     "http://metadata.google.internal./computeMetadata/v1/", "http://169.254.170.2/", "http://[fd00:ec2::254]/", "http://100.100.100.200/latest/meta-data/"]) {
     assert.throws(() => sanitizeRequestUrl(bad), /metadata/, bad);
   }
-  for (const ok of ["http://10.8.0.1:9108/", "http://192.168.1.10/", "https://example.com/x?y=1"]) {
+  for (const ok of ["http://10.8.0.1:9108/", "http://192.168.1.10/", "http://100.100.100.100/", "https://example.com/x?y=1"]) {
     assert.doesNotThrow(() => sanitizeRequestUrl(ok), ok);
   }
 });
@@ -292,6 +292,7 @@ test("/api/refresh answers within a bounded wait", () => {
   const route = slice('app.post("/api/refresh"', "\n});\n");
   assert.match(route, /setTimeout\(\(\) => r\(true\), 15_000\)/);
   assert.match(route, /pending:true/);
+  assert.match(route, /_forcedRefresh\.catch\(e => addLog\(/);
 });
 
 test("runChecks reports the in-flight release only after the real checks settle", async () => {

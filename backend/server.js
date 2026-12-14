@@ -649,10 +649,12 @@ function fmtDuration(seconds) {
 const CONTROLLER_BLOCKLIST = new net.BlockList();
 for (const [a, p] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
                       ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.168.0.0", 16],
-                      ["198.18.0.0", 15], ["224.0.0.0", 4], ["240.0.0.0", 4]]) {
+                      ["192.88.99.0", 24], ["198.18.0.0", 15], ["224.0.0.0", 4], ["240.0.0.0", 4]]) {
   CONTROLLER_BLOCKLIST.addSubnet(a, p, "ipv4");
 }
-for (const [a, p] of [["::", 127], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8], ["64:ff9b::", 96]]) {
+// 2002::/16 (6to4) and 2001::/32 (Teredo) can embed an IPv4 address.
+for (const [a, p] of [["::", 127], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8], ["64:ff9b::", 96],
+                      ["2002::", 16], ["2001::", 32]]) {
   CONTROLLER_BLOCKLIST.addSubnet(a, p, "ipv6");
 }
 // Cloud instance-metadata ranges. Blocked for EVERY outbound request (monitor
@@ -661,6 +663,7 @@ for (const [a, p] of [["::", 127], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8],
 const METADATA_BLOCKLIST = new net.BlockList();
 METADATA_BLOCKLIST.addSubnet("169.254.0.0", 16, "ipv4");
 METADATA_BLOCKLIST.addSubnet("fd00:ec2::", 32, "ipv6");
+METADATA_BLOCKLIST.addAddress("100.100.100.200", "ipv4");   // Alibaba Cloud
 
 function ipInList(list, address) {
   const a = String(address || "").toLowerCase().replace(/^\[|\]$/g, "");
@@ -3163,7 +3166,12 @@ function clampCheckTimeout(v) {
 }
 
 // Monitor ids whose checks are currently running; see pollAll().
-const _checksInFlight = new Set();
+// Map, not Set: each poll stores its own token, so a late release from an older
+// poll can never clear a newer poll's entry.
+const _checksInFlight = new Map();
+// A check that never settles must not stop its monitor for good. After this
+// long the monitor is released (with a warning) and polled again.
+const CHECK_STALL_RELEASE_MS = 3 * 90_000;
 
 // Backstop for any check path that can fail to settle (a DB call, a controller
 // client, a future check type). Longer than any clamped timeout plus the work a
@@ -4355,10 +4363,18 @@ async function pollAll(force = false) {
     // A monitor whose previous checks are still running is skipped (filter above)
     // rather than started again on top of them. Without this a check that never
     // finished was relaunched every interval, piling up sockets and buffers.
-    _checksInFlight.add(def.id);
+    const flight = Symbol(def.id);
+    _checksInFlight.set(def.id, flight);
+    const release = () => { if (_checksInFlight.get(def.id) === flight) _checksInFlight.delete(def.id); };
+    const stall = setTimeout(() => {
+      if (_checksInFlight.get(def.id) !== flight) return;
+      addLog({ level:"warn", server:def.name, message:`checks still running after ${CHECK_STALL_RELEASE_MS / 1000}s - releasing the monitor so it is polled again` });
+      release();
+    }, CHECK_STALL_RELEASE_MS);
+    stall.unref?.();
     let checks;
-    try { checks = await runChecks(def, () => _checksInFlight.delete(def.id)); }
-    catch (e) { _checksInFlight.delete(def.id); throw e; }
+    try { checks = await runChecks(def, () => { clearTimeout(stall); release(); }); }
+    catch (e) { clearTimeout(stall); release(); throw e; }
     // Indeterminate checks (Omada controller unreadable) carry no device information, so
     // they may neither mark the monitor down nor vouch that it is up. If EVERY check is
     // indeterminate the monitor keeps its previous status instead of inventing one
@@ -5026,6 +5042,8 @@ app.post("/api/refresh", requireAuth, refreshLimiter, async (req, res) => {
       await loadConfig();   // pick up newly added/edited servers without waiting for the next interval
       await pollAll(true);  // force-poll every server, ignoring per-server intervals
     })().finally(() => { _forcedRefresh = null; });
+    // A failure after the 15 s answer below would otherwise vanish silently.
+    _forcedRefresh.catch(e => addLog({ level:"warn", server:"system", message:`manual refresh failed: ${e.message}` }));
   }
   // Answer within 15 s even if one monitor is slow: otherwise a single check
   // pointed at a black hole made every user's Refresh hang for its full timeout.
