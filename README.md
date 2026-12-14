@@ -150,7 +150,7 @@ A service can run several checks during the same poll cycle.
 
 | Check | What it verifies |
 |---|---|
-| Ping (ICMP) | Reachability and round-trip latency. Requires the container's `NET_RAW` capability. |
+| Ping (ICMP) | Reachability and round-trip latency. Uses unprivileged ICMP sockets (see the ICMP requirement under Deployment). |
 | TCP port | TCP connection to a configured port and connection time. |
 | UDP port | UDP reachability for services such as WireGuard. |
 | HTTP/HTTPS | Expected status, response time, optional required/forbidden body text, and optional TLS certificate inspection. |
@@ -252,7 +252,7 @@ Public email subscriptions and weekly reports require SMTP. SMTP, Google OAuth, 
 - Runtime user: non-root `node`
 - Docker healthcheck: `/healthz` every 30 seconds
 - Primary persistent storage: the MariaDB volume
-- ICMP requirement: `cap_add: [NET_RAW]`
+- ICMP requirement: since 3.16.17 `ping` is not setuid and runs as `node` over unprivileged ICMP sockets, so the container's `net.ipv4.ping_group_range` must include the `node` group. Docker 20.10+ sets `0 2147483647` for bridge networks (the Compose files here). With `network_mode: host` the host's value applies; systemd hosts set it, otherwise add `sysctls: { net.ipv4.ping_group_range: "0 2147483647" }` or a host sysctl. `cap_add: [NET_RAW]` is no longer needed for ping but is harmless.
 
 For predictable production upgrades, replace `latest` in the Compose file with an explicit release tag from [GitHub Releases](https://github.com/X4Applegate/status-server/releases). Pin an image digest when immutable deployment inputs are required.
 
