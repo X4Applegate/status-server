@@ -6,6 +6,28 @@ All notable changes to this project are documented here.
 
 ---
 
+## [3.16.17] — Unreleased
+
+A CVE cleanup of the container image plus three hardening fixes found in review.
+
+### Security
+- **The image no longer ships the npm CLI — all 28 Trivy findings cleared (25 high, 3 medium).** A Trivy scan of the published `v3.16.16` image found 0 issues in Alpine and 0 in the app's own packages, but 28 in the copy of npm bundled with the Node base image (its vendored `tar`, `glob` and `minimatch`). The app never runs npm at runtime, so the Dockerfile now removes `npm`, `npx` and `corepack` right after `npm ci`. A rebuilt image scans clean: 0 OS and 0 Node.js findings.
+- **Ping checks no longer go through a shell, and a host can't be read as a ping option.** The ping check ran `exec(\`ping -c 2 -W 2 ${host}\`)`. The host filter already blocked shell metacharacters, but it allowed a leading `-`, so a host like `-c99999999` was parsed by `ping` as an option and the check never exited. It now uses `execFile` with `--` before the host and a 10-second hard timeout, and hosts starting with `-` are rejected.
+- **The admin log viewer escapes server names and messages (T-0739).** Log rows were built with `innerHTML` from raw `e.server` and `e.message`. Messages can carry upstream text (Omada/UniFi controller error strings) and server names are user-editable, so markup could run in an admin's browser. Both now go through the existing `_escHtml()` helper.
+- **`verify_tls` now fails closed.** Omada and UniFi controllers skipped TLS verification whenever `verify_tls` was falsy, so a `NULL` value (a restored dump or a manual `INSERT`) turned verification **off**. Verification is now skipped only when it was explicitly set to `0`/`false`.
+
+### Fixed
+- **Socket and memory leak for controllers with `verify_tls=0` (T-0742).** Every Omada/UniFi request built a new undici `Agent` that was never closed, so each poll leaked a connection pool. One shared agent per process is now reused. Verifying controllers still use the default dispatcher and never touch it.
+- **`express-rate-limit` deprecation warning at boot.** Switched to the named `rateLimit` export ahead of the default export's removal.
+
+### Dependencies
+- In-range updates (supersedes Dependabot PR #77): express 5.3.0, express-rate-limit 8.7.6, google-auth-library 11.4.1, helmet 8.3.1, mysql2 3.26.6, nodemailer 10.6.7, pino 10.4.0, pino-pretty 13.2.0, undici 8.14.1. `npm audit`: 0 vulnerabilities. Major bumps (ejs 7, helmet 9) are deliberately left for a separate change.
+
+### Notes
+- 8 new tests in `test/v31617-cve-hardening.test.js`, including a real `ping` against loopback. 7 of the 8 fail against the 3.16.16 code. Full suite with the live-MariaDB harness: **420 pass, 0 fail**.
+
+---
+
 ## [3.16.16] — 2026-12-07
 
 ### Fixed

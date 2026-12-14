@@ -1,5 +1,5 @@
 const express      = require("express");
-const { exec }     = require("child_process");
+const { execFile } = require("child_process");
 const net          = require("net");
 const http         = require("http");
 const https        = require("https");
@@ -12,7 +12,7 @@ const bcrypt       = require("bcryptjs");
 const session      = require("express-session");
 const nodemailer   = require("nodemailer");
 const helmet       = require("helmet");
-const rateLimit    = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const pino         = require("pino");
 const pinoHttp     = require("pino-http");
 const { Agent: UndiciAgent } = require("undici"); // for Omada TLS dispatcher
@@ -832,6 +832,10 @@ function sanitizeHost(raw) {
   if (!/^[A-Za-z0-9.\-:\[\]]+$/.test(str) || str.length > 253) {
     throw new Error(`Invalid host: "${str}"`);
   }
+  // No real hostname or IP literal starts with "-". Allowing one let a monitor's
+  // host be read by ping as an OPTION (e.g. "-c99999999"), turning a check into a
+  // process that never exits.
+  if (str.startsWith("-")) throw new Error(`Invalid host: "${str}"`);
   return str;
 }
 
@@ -1735,7 +1739,9 @@ function pingCheck(host) {
     try { safeHost = sanitizeHost(host); } catch(e) {
       return resolve({ type:"ping", ok:false, detail:`Invalid host: ${e.message}` });
     }
-    exec(`ping -c 2 -W 2 ${safeHost}`, (err, stdout) => {
+    // execFile, not exec: no shell parses the host, "--" ends option parsing, and
+    // a hard timeout guarantees the child is reaped even if ping hangs.
+    execFile("ping", ["-c", "2", "-W", "2", "--", safeHost], { timeout: 10000 }, (err, stdout) => {
       if (err) return resolve({ type:"ping", ok:false, detail:"No response" });
       const match = stdout.match(/rtt[^=]+=\s*([\d.]+)\/([\d.]+)/);
       // Keep one decimal for sub-ms pings so we don't store 0
@@ -2191,10 +2197,29 @@ function omadaNoteControllerReadable(controllerId) {
   }
 }
 
+// TLS verification is only skipped when it was EXPLICITLY turned off (false / 0 /
+// "0"). A NULL or missing value -- a restored dump, a manual INSERT -- used to be
+// falsy and therefore failed OPEN to rejectUnauthorized:false; it now fails closed.
+function tlsVerifyDisabled(verifyTls) {
+  return verifyTls === false || verifyTls === 0 || verifyTls === "0";
+}
+
+// One permissive agent per process (T-0742). Each call used to construct a fresh
+// UndiciAgent that was never closed, so every poll of a verify_tls=0 controller
+// leaked a connection pool. The agent holds no per-controller state -- only the
+// TLS setting -- so sharing it is safe. Verifying controllers never touch it: they
+// get `undefined`, i.e. undici's default verifying dispatcher. Never widen this to
+// one agent shared across both modes.
+let _insecureTlsAgent = null;
+function insecureTlsAgent() {
+  if (!_insecureTlsAgent) _insecureTlsAgent = new UndiciAgent({ connect: { rejectUnauthorized: false } });
+  return _insecureTlsAgent;
+}
+
 // Returns an undici dispatcher that skips TLS verification for self-signed
 // Omada controller certs, or undefined (default dispatcher = verify TLS).
 function omadaDispatcher(verifyTls) {
-  return verifyTls ? undefined : new UndiciAgent({ connect: { rejectUnauthorized: false } });
+  return tlsVerifyDisabled(verifyTls) ? insecureTlsAgent() : undefined;
 }
 
 // Hit /api/info on a controller to discover its omadacId. No auth required.
@@ -2705,7 +2730,7 @@ async function omadaLteCheck(controllerId, siteId, customerId, siteName, custome
 const unifiSessions = {}; // { controllerId: { cookies, expiresAt } }
 
 function unifiDispatcher(verifyTls) {
-  return verifyTls ? undefined : new UndiciAgent({ connect: { rejectUnauthorized: false } });
+  return tlsVerifyDisabled(verifyTls) ? insecureTlsAgent() : undefined;
 }
 
 async function unifiGetHeaders(controller) {

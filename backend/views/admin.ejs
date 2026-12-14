@@ -2701,7 +2701,7 @@ function renderLogs(){
     else if (e.server === "system") { cls += " sys";  ic = "*"; }
     else                          { cls += " ok";     ic = "+"; }
     if (i === 0) cls += " new-entry";
-    return `<div class="${cls}"><span class="log-ts">${fmt(e.ts)}</span><span class="log-icon">${ic}</span><span class="log-server">${e.server||"system"}</span><span class="log-msg">${e.message||e.msg||""}</span></div>`;
+    return `<div class="${cls}"><span class="log-ts">${fmt(e.ts)}</span><span class="log-icon">${ic}</span><span class="log-server">${_escHtml(e.server||"system")}</span><span class="log-msg">${_escHtml(e.message||e.msg||"")}</span></div>`;
   }).join("");
   if (autoScroll) body.scrollTop = 0;
 }

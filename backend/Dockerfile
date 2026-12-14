@@ -20,7 +20,16 @@ WORKDIR /app
 # Copy manifests first for layer-cache friendliness, then install *only*
 # production deps from the committed lockfile for reproducible builds.
 COPY --chown=node:node package.json package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+#
+# Then remove the npm CLI itself (and npx/corepack). The app never runs npm at
+# runtime, but the copy bundled with the Node image carries its own vendored
+# dependencies (tar, glob, minimatch, ...) and those were every CVE Trivy found
+# in the v3.16.16 image: 28 findings, 25 high, none in the app's own packages.
+# Deleting the tool is the only fix that does not wait on an upstream npm release.
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /root/.npm /home/node/.npm
 
 # App source.
 COPY --chown=node:node server.js public-status.js public-status-serializer.js ./
