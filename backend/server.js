@@ -2239,6 +2239,12 @@ function insecureTlsAgent() {
   return _insecureTlsAgent;
 }
 
+// Outbound requests to controllers and webhooks never follow redirects
+// (`redirect: "manual"`, a 3xx is then an ordinary non-ok response). sanitizeBaseUrl()
+// and sanitizeRequestUrl() only vet the FIRST URL; a followed redirect could land on
+// an internal or metadata address, and fetch re-sends a POST body (Omada
+// client_secret, UniFi password) on a 307/308. T-1349.
+
 // Returns an undici dispatcher that skips TLS verification for self-signed
 // Omada controller certs, or undefined (default dispatcher = verify TLS).
 function omadaDispatcher(verifyTls) {
@@ -2249,7 +2255,7 @@ function omadaDispatcher(verifyTls) {
 async function omadaGetInfo(baseUrl, verifyTls) {
   const safeBase = await sanitizeBaseUrl(baseUrl);
   const url = `${safeBase}/api/info`;
-  const r = await fetch(url, { dispatcher: omadaDispatcher(verifyTls), signal: AbortSignal.timeout(8000) });
+  const r = await fetch(url, { redirect: "manual", dispatcher: omadaDispatcher(verifyTls), signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`/api/info HTTP ${r.status}`);
   const data = await r.json();
   if (data.errorCode !== 0) throw new Error(data.msg || "info error");
@@ -2293,7 +2299,7 @@ async function omadaGetToken(controller, force = false) {
     r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body, dispatcher: omadaDispatcher(controller.verify_tls), signal: AbortSignal.timeout(8000)
+      body, redirect: "manual", dispatcher: omadaDispatcher(controller.verify_tls), signal: AbortSignal.timeout(8000)
     });
   } catch(e) {
     // Could not even reach the controller to authenticate — a monitoring-plane
@@ -2339,6 +2345,7 @@ async function omadaAuthedGet(controller, url, path, label) {
     try {
       r = await fetch(url, {
         headers:    { Authorization: `AccessToken=${token}` },
+        redirect:   "manual",
         dispatcher: omadaDispatcher(controller.verify_tls),
         signal:     AbortSignal.timeout(8000)
       });
@@ -2769,6 +2776,7 @@ async function unifiGetHeaders(controller) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username: controller.username, password: controller.password }),
+    redirect: "manual",
     dispatcher: unifiDispatcher(controller.verify_tls),
     signal: AbortSignal.timeout(8000)
   });
@@ -2785,6 +2793,7 @@ async function unifiApiGet(controller, path) {
   const requestUrl = await buildControllerUrl(controller.base_url, path);
   const r = await fetch(requestUrl, {
     headers,
+    redirect: "manual",
     dispatcher: unifiDispatcher(controller.verify_tls),
     signal: AbortSignal.timeout(8000)
   });
@@ -2998,20 +3007,35 @@ function scriptCheck(command, timeout=5000) {
     const t0 = Date.now();
     const parts = (command||"").trim().split(/\s+/);
     const [bin, ...args] = parts;
-    let stdout = "", stderr = "", done = false;
+    let stdout = "", stderr = "", done = false, killTimer = null, graceTimer = null;
     const child = spawn(bin, args, { timeout, stdio: ["ignore","pipe","pipe"] });
+    // Settles exactly once and releases everything the child could still hold.
+    // "close" waits for the stdio pipes, and a script that leaves a background
+    // process holding stdout never gets one: the check never settled and its
+    // monitor was skipped forever. "exit" (plus a short drain grace) and a
+    // SIGKILL backstop for scripts that ignore the SIGTERM from `timeout` now
+    // settle it too (T-1349).
+    const finish = (code, detailOverride) => {
+      if (done) return; done = true;
+      clearTimeout(killTimer); clearTimeout(graceTimer);
+      child.stdout.destroy(); child.stderr.destroy();
+      const ok = code === 0 && !detailOverride;
+      const detail = (detailOverride || stdout.trim() || stderr.trim() || `exit ${code ?? "timeout"}`).slice(0, 255);
+      resolve({ type:"script", ok, response_ms: Date.now()-t0, detail });
+    };
     child.stdout.on("data", d => { stdout += d.toString().slice(0, 500); });
     child.stderr.on("data", d => { stderr += d.toString().slice(0, 200); });
-    child.on("close", code => {
-      if (done) return; done = true;
-      const ok = code === 0;
-      const detail = (stdout.trim() || stderr.trim() || `exit ${code ?? "timeout"}`).slice(0, 255);
-      resolve({ type:"script", ok, response_ms: Date.now()-t0, detail });
+    child.on("close", code => finish(code));
+    child.on("exit", code => {
+      graceTimer = setTimeout(() => finish(code), 250);
+      graceTimer.unref?.();
     });
-    child.on("error", e => {
-      if (done) return; done = true;
-      resolve({ type:"script", ok:false, response_ms: Date.now()-t0, detail: e.message });
-    });
+    child.on("error", e => finish(null, e.message));
+    killTimer = setTimeout(() => {
+      try { child.kill("SIGKILL"); } catch {}
+      finish(null, "timeout (killed)");
+    }, (Number(timeout) || 5000) + 2000);
+    killTimer.unref?.();
   });
 }
 
@@ -3065,8 +3089,31 @@ function clampCheckTimeout(v) {
 // Monitor ids whose checks are currently running; see pollAll().
 const _checksInFlight = new Set();
 
+// Backstop for any check path that can fail to settle (a DB call, a controller
+// client, a future check type). Longer than any clamped timeout plus the work a
+// controller check does around it, so it only fires on a genuine hang (T-1349).
+const CHECK_WATCHDOG_MS = 90_000;
+function withCheckWatchdog(c, p) {
+  let t;
+  const fired = new Promise(resolve => {
+    t = setTimeout(() => {
+      const detail = `check did not finish within ${CHECK_WATCHDOG_MS / 1000}s`;
+      // A hung controller read says nothing about the device: keep it indeterminate.
+      if (String(c.type || "").startsWith("omada_")) {
+        return resolve(omadaCheckFailure(c.type, new OmadaPlaneError(detail, "timeout"), c.controller_id));
+      }
+      resolve({ type: c.type, ok: false, detail });
+    }, CHECK_WATCHDOG_MS);
+    t.unref?.();
+  });
+  return Promise.race([p, fired]).finally(() => clearTimeout(t));
+}
+
 async function runChecks(def) {
-  return Promise.all((def.checks||[{type:"ping"}]).map(async c => {
+  return Promise.all((def.checks||[{type:"ping"}]).map(c => withCheckWatchdog(c, runOneCheck(def, c))));
+}
+
+async function runOneCheck(def, c) {
     // Wrap every check in a try/catch so one malformed check (bad URL, etc.)
     // can never crash the poll loop or leak an unhandled rejection.
     try {
@@ -3096,7 +3143,6 @@ async function runChecks(def) {
       }
       return { type:c.type, ok:false, detail:`check error: ${e.message}` };
     }
-  }));
 }
 
 
@@ -3570,9 +3616,11 @@ async function postWebhook(url, body) {
       method:  "POST",
       headers,
       body:    body.message || "",
+      redirect: "manual",
       signal:  AbortSignal.timeout(8000)
     });
     if (!r.ok) {
+      if (r.status >= 300 && r.status < 400) throw new Error(`HTTP ${r.status} redirect not followed - use the final webhook URL`);
       // Report the status only. Reflecting the upstream response body back to the
       // caller (e.g. the operator "test webhook" button) would leak the contents
       // of whatever URL was configured — a read-SSRF/exfil primitive.
@@ -3587,9 +3635,11 @@ async function postWebhook(url, body) {
       "User-Agent":   "applegate-monitor-webhook/1.0"
     },
     body:   JSON.stringify(body),
+    redirect: "manual",
     signal: AbortSignal.timeout(8000)
   });
   if (!r.ok) {
+    if (r.status >= 300 && r.status < 400) throw new Error(`HTTP ${r.status} redirect not followed - use the final webhook URL`);
     // Report the status only — see the _ntfy branch above; the upstream body is
     // not surfaced to the caller to avoid a read-SSRF/exfil primitive.
     throw new Error(`HTTP ${r.status}`);
@@ -4846,9 +4896,25 @@ app.get("/api/log-events", requireAdmin, (req, res) => {
   req.on("close", () => { logClients = logClients.filter(c=>c!==res); });
 });
 
-app.post("/api/refresh", requireAuth, async (req, res) => {
-  await loadConfig();   // pick up newly added/edited servers without waiting for the next interval
-  await pollAll(true);  // force-poll every server, ignoring per-server intervals
+// Force-polling every monitor is the most expensive thing a logged-in user can
+// trigger, so it is rate limited per user and concurrent clicks share one run (T-1349).
+const refreshLimiter = rateLimit({
+  windowMs:        60 * 1000,
+  max:             6,
+  standardHeaders: true,
+  legacyHeaders:   false,
+  keyGenerator:    req => (req.session && req.session.userId) ? `u:${req.session.userId}` : `ip:${req.ip}`,
+  message:         { error: "Refreshing too often - wait a minute and try again." }
+});
+let _forcedRefresh = null;
+app.post("/api/refresh", requireAuth, refreshLimiter, async (req, res) => {
+  if (!_forcedRefresh) {
+    _forcedRefresh = (async () => {
+      await loadConfig();   // pick up newly added/edited servers without waiting for the next interval
+      await pollAll(true);  // force-poll every server, ignoring per-server intervals
+    })().finally(() => { _forcedRefresh = null; });
+  }
+  await _forcedRefresh;
   res.json({ ok:true });
 });
 

@@ -6,6 +6,25 @@ All notable changes to this project are documented here.
 
 ---
 
+## [3.16.18] — Unreleased
+
+Follow-ups from the 3.16.17 security review (T-1349) and the two remaining major dependency upgrades (T-1350).
+
+### Security
+- **Controller and webhook requests no longer follow redirects.** `sanitizeBaseUrl()` / `sanitizeRequestUrl()` only check the first URL. A followed redirect could land on an internal or cloud-metadata address, and `fetch` re-sends a POST body on a 307/308, so the Omada `client_secret` or UniFi password would follow it too. Every request to a configured Omada/UniFi controller or webhook now uses `redirect: "manual"`, and a 3xx is reported as an error. A webhook that answers with a redirect fails with `HTTP 3xx redirect not followed - use the final webhook URL`. Both live controllers answer directly, so nothing changes for them.
+- **`/api/refresh` is rate limited.** Force-polling every monitor was the most expensive request any logged-in user could send, with no limit. It is now 6 per minute per user, and clicks that arrive while a refresh is running wait for that run instead of starting another.
+- **Admin "Failed to load" messages are escaped** (9 places that put the error text into `innerHTML`).
+
+### Fixed
+- **A script check could hang forever.** It settled only when the script's output pipes closed, so a script that left a background process running never finished, and since 3.16.17 its monitor would then be skipped indefinitely. It now also settles when the script exits (after a short grace period for remaining output), and a script that ignores the timeout's SIGTERM is killed with SIGKILL.
+- **Every check now has a 90 s watchdog.** A check that never finishes is reported as failed instead of blocking its monitor. An Omada check that hangs stays *indeterminate*, like any other controller read failure, so it can't create a false outage.
+
+### Dependencies
+- ejs 6.0.1 → **7.0.2** and helmet 8.3.1 → **9.0.0** (T-1350). ejs 7 stops reading template options from the data object (the app never passed any), and helmet 9's breaking changes don't touch this app's configuration. A side-by-side boot of 3.16.17 and 3.16.18 against fresh databases rendered `/`, `/login`, `/admin`, a group dashboard and `/status/:slug` identically, security headers included. The only differences were the escaping changes above. `npm audit`: 0.
+
+### Notes
+- 13 new tests in `test/v31618-review-followups.test.js`, using real HTTP servers for the redirect tests and real shell scripts for the hang tests. 11 of them fail against 3.16.17; the other 2 are controls. Live-MariaDB suite: **438 pass, 0 fail**.
+
 ## [3.16.17] — 2026-12-14
 
 A CVE cleanup of the container image plus three hardening fixes found in review.
