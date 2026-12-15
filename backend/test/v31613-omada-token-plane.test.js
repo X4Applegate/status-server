@@ -647,9 +647,11 @@ test("review-4: deleting a controller drops its cached unreadable state", () => 
 
 test("review-5: the LTE probe loop stops at the first plane fault", () => {
   const fn = namedFunction("omadaLteCheck");
-  assert.match(fn, /if \(isOmadaPlaneError\(e\)\) throw e;/,
+  // Auth/transport faults abort (re-auth amplification); a per-path HTTP 404 does
+  // not, because the probes exist to find the path this firmware exposes (T-1355).
+  assert.match(fn, /if \(isOmadaPlaneError\(e\) && \(e\.kind === "auth" \|\| e\.kind === "timeout"\)\) throw e;/,
     "8 discovery probes each carrying a re-auth retry is up to 16 token POSTs per poll " +
-    "against a controller already rejecting us; it must abort on the first plane fault");
+    "against a controller already rejecting us; it must abort on the first auth/transport fault");
   // The per-path failure must still be swallowed — that is what the probes are for.
   assert.match(fn, /LTE probe \$\{path\}: \$\{e\.message\}/,
     "an ordinary per-path probe failure must still be logged and tolerated");

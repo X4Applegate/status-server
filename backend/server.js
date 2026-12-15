@@ -2764,7 +2764,13 @@ async function omadaLteCheck(controllerId, siteId, customerId, siteName, custome
         // its own re-auth retry -- up to 16 token POSTs per poll against a controller
         // that is already rejecting us. Stop at the first plane fault and let the caller
         // report it as indeterminate.
-        if (isOmadaPlaneError(e)) throw e;
+        //
+        // Only auth and transport faults mean "the controller is unreadable". An HTTP
+        // 404/400 on one probe path just means this firmware doesn't expose that path:
+        // omadaListDevices() above already read the controller successfully. Aborting
+        // on those made the whole LTE check indeterminate whenever the FIRST path was
+        // missing (Cafe Calaveras, controller 4 MSP: /gateways/{mac} -> 404, T-1355).
+        if (isOmadaPlaneError(e) && (e.kind === "auth" || e.kind === "timeout")) throw e;
       }
     }
 
