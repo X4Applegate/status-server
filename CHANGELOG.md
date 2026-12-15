@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [3.16.18] — Unreleased
+## [3.16.18] — 2026-12-14
 
 Follow-ups from the 3.16.17 security review (T-1349) and the two remaining major dependency upgrades (T-1350).
 
