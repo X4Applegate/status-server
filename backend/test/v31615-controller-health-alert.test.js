@@ -53,7 +53,9 @@ function buildWindowState() {
   const src = sourceBetween("const omadaTokens = {};", "// Detect MSP vs standard mode by probing");
   const sandbox = {
     fetch: async () => { throw new Error("test: no network"); },
+    undiciFetch: async () => { throw new Error("test: no network"); },
     UndiciAgent: class {},
+    controllerLookup: () => {},
     addLog: e => { calls.logs.push(e); },
     sanitizeBaseUrl: async u => u,
     sanitizePathSegment: s => s,
@@ -391,7 +393,7 @@ test("the window functions actually call the dispatcher, and it is defined", () 
     "node --check cannot see a call to a function that was never defined (T-0487 lesson 2)");
   const note = sourceBetween("function omadaNoteControllerUnreadable", "// Write only when the message actually changed");
   assert.match(note, /fireControllerHealthAlert\(controllerId, \{ state:"unreadable"/);
-  const readable = sourceBetween("function omadaNoteControllerReadable", "// Returns an undici dispatcher");
+  const readable = sourceBetween("function omadaNoteControllerReadable", "// Returns the undici dispatcher");
   assert.match(readable, /if \(prev\.alerted\) \{\s*\n\s*fireControllerHealthAlert\(controllerId, \{ state:"readable"/);
   const dispatcher = sourceBetween("async function fireControllerHealthAlert", "// -- Poll ---");
   assert.match(dispatcher, /await fireWebhooks\(evt\)/, "must use the normal alert channels");

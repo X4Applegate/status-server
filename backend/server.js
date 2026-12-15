@@ -15,7 +15,11 @@ const helmet       = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 const pino         = require("pino");
 const pinoHttp     = require("pino-http");
-const { Agent: UndiciAgent } = require("undici"); // for Omada TLS dispatcher
+// Requests that pass an undici `dispatcher` must use undici's OWN fetch. The
+// global fetch on Node 22/24 bundles undici 6/7, which rejects an Agent from
+// this undici 8 package ("invalid onRequestStart method"). It only worked on
+// Node 26, whose bundled undici happens to match (T-1349).
+const { Agent: UndiciAgent, fetch: undiciFetch } = require("undici");
 const { OAuth2Client } = require("google-auth-library");
 const { buildStatusRss, groupMaintenanceRows } = require("./public-status");
 const { serializePublicGroup, serializePublicServers } = require("./public-status-serializer");
@@ -638,22 +642,65 @@ function fmtDuration(seconds) {
   return `${d}d ${h}h`;
 }
 
-function isPrivateOrLocalIp(host) {
-  if (net.isIP(host) === 4) {
-    if (host === "127.0.0.1" || host === "0.0.0.0") return true;
-    const p = host.split(".").map(n => parseInt(n, 10));
-    if (p[0] === 10) return true;
-    if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return true;
-    if (p[0] === 192 && p[1] === 168) return true;
-    if (p[0] === 169 && p[1] === 254) return true;
-    return false;
-  }
-  if (net.isIP(host) === 6) {
-    const h = host.toLowerCase();
-    return h === "::1" || h === "::" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80:");
-  }
-  return false;
+// Address ranges a CONTROLLER may never resolve to (T-1349). The old checks
+// matched only 127.0.0.1 exactly, so 127.0.0.2, ::ffff:7f00:1, 100.64/10 and
+// most of 0/8 passed. net.BlockList also matches IPv4-mapped IPv6 forms
+// (::ffff:a.b.c.d / ::ffff:xxxx:xxxx) against the IPv4 rules.
+const CONTROLLER_BLOCKLIST = new net.BlockList();
+for (const [a, p] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
+                      ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.168.0.0", 16],
+                      ["192.88.99.0", 24], ["198.18.0.0", 15], ["224.0.0.0", 4], ["240.0.0.0", 4]]) {
+  CONTROLLER_BLOCKLIST.addSubnet(a, p, "ipv4");
 }
+// 2002::/16 (6to4) and 2001::/32 (Teredo) can embed an IPv4 address.
+for (const [a, p] of [["::", 127], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8], ["64:ff9b::", 96],
+                      ["2002::", 16], ["2001::", 32]]) {
+  CONTROLLER_BLOCKLIST.addSubnet(a, p, "ipv6");
+}
+// Cloud instance-metadata ranges. Blocked for EVERY outbound request (monitor
+// HTTP checks and webhooks too), unlike private/LAN ranges, which monitors must
+// be able to reach.
+const METADATA_BLOCKLIST = new net.BlockList();
+METADATA_BLOCKLIST.addSubnet("169.254.0.0", 16, "ipv4");
+METADATA_BLOCKLIST.addSubnet("fd00:ec2::", 32, "ipv6");
+METADATA_BLOCKLIST.addAddress("100.100.100.200", "ipv4");   // Alibaba Cloud
+
+function ipInList(list, address) {
+  const a = String(address || "").toLowerCase().replace(/^\[|\]$/g, "");
+  const fam = net.isIP(a);
+  if (!fam) return false;
+  return list.check(a, fam === 4 ? "ipv4" : "ipv6");
+}
+
+function isPrivateOrLocalIp(host) {
+  return ipInList(CONTROLLER_BLOCKLIST, host);
+}
+
+// A dns.lookup replacement for outbound sockets that refuses blocked addresses
+// AT CONNECT TIME. Checking a hostname once and then letting the HTTP client
+// resolve it again leaves a DNS-rebinding window: a short-TTL record can answer
+// public for the check and internal for the connection. Passing this as the
+// socket's `lookup` makes the address that is checked the one that is used.
+// Handles both call shapes net.connect uses (with and without `all: true`).
+function guardedLookup(isBlocked, label) {
+  return (hostname, options, callback) => {
+    if (typeof options === "function") { callback = options; options = {}; }
+    if (typeof options === "number") options = { family: options };
+    require("dns").lookup(hostname, { ...options, all: true }, (err, addrs) => {
+      if (err) return callback(err);
+      const bad = (addrs || []).find(a => isBlocked(a.address));
+      if (bad || !addrs || !addrs.length) {
+        const e = new Error(`${label}: ${hostname} resolves to a blocked address`);
+        e.code = "EADDRBLOCKED";
+        return callback(e);
+      }
+      if (options.all) return callback(null, addrs);
+      callback(null, addrs[0].address, addrs[0].family);
+    });
+  };
+}
+const controllerLookup = guardedLookup(isPrivateOrLocalIp, "controller");
+const metadataLookup   = guardedLookup(a => ipInList(METADATA_BLOCKLIST, a), "metadata");
 
 async function assertAllowedControllerHost(hostname) {
   const host = String(hostname || "").toLowerCase();
@@ -704,7 +751,11 @@ async function sanitizeBaseUrl(rawUrl) {
   if (!rawHost) throw new Error("Invalid hostname in controller URL");
   if (rawHost === "localhost") throw new Error("Controller URL hostname is not allowed");
 
-  // Reject private/local IP literals to prevent SSRF into internal networks.
+  // Reject private/local IP literals (any form the URL parser normalises to,
+  // including IPv4-mapped IPv6) to prevent SSRF into internal networks.
+  if (isPrivateOrLocalIp(rawHost)) {
+    throw new Error("Controller URL points to a disallowed private/local address");
+  }
   const isIpv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(rawHost);
   if (isIpv4) {
     const oct = rawHost.split(".").map(n => parseInt(n, 10));
@@ -768,8 +819,10 @@ function sanitizeRequestUrl(rawUrl) {
   if (!["http:", "https:"].includes(parsed.protocol)) {
     throw new Error("URL must use http:// or https://");
   }
-  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, ""); // unwrap [ipv6]
-  if (BLOCKED_METADATA_HOSTS.has(host)) {
+  // unwrap [ipv6] and drop a trailing dot ("metadata.google.internal." is the
+  // same name and used to slip past the set lookup).
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  if (BLOCKED_METADATA_HOSTS.has(host) || ipInList(METADATA_BLOCKLIST, host)) {
     throw new Error("Refusing to request cloud-metadata endpoint");
   }
   const port = parsed.port ? `:${parsed.port}` : "";
@@ -1834,7 +1887,9 @@ function httpCheck(url, expectedStatus=200, timeout=5000, showCert=true, contain
     const lib = isHttps ? https : http;
     // Use the no-cache agent for HTTPS so each poll triggers a fresh TLS handshake
     // (required for getPeerCertificate() to return actual cert data every time).
-    const reqOpts = { timeout };
+    // lookup: refuse cloud-metadata addresses at connect time (T-1349); a name
+    // that resolves to 169.254.169.254 used to pass sanitizeRequestUrl().
+    const reqOpts = { timeout, lookup: metadataLookup };
     if (isHttps) reqOpts.agent = httpsNoCacheAgent;
     const t0 = Date.now();
     // Only read the body when a keyword match is actually configured — keeps the
@@ -2233,23 +2288,39 @@ function tlsVerifyDisabled(verifyTls) {
 // TLS setting -- so sharing it is safe. Verifying controllers never touch it: they
 // get `undefined`, i.e. undici's default verifying dispatcher. Never widen this to
 // one agent shared across both modes.
-let _insecureTlsAgent = null;
-function insecureTlsAgent() {
-  if (!_insecureTlsAgent) _insecureTlsAgent = new UndiciAgent({ connect: { rejectUnauthorized: false } });
-  return _insecureTlsAgent;
+//
+// Both controller agents resolve through controllerLookup (T-1349), so the
+// address a controller connection actually uses is checked, not just the one
+// sanitizeBaseUrl() saw. Two agents, one per TLS mode, never one shared by both.
+const _controllerAgents = {};
+function controllerAgent(insecure) {
+  const key = insecure ? "insecure" : "verify";
+  if (!_controllerAgents[key]) {
+    _controllerAgents[key] = new UndiciAgent({
+      connect: insecure ? { rejectUnauthorized: false, lookup: controllerLookup } : { lookup: controllerLookup },
+    });
+  }
+  return _controllerAgents[key];
 }
+function insecureTlsAgent() { return controllerAgent(true); }
 
-// Returns an undici dispatcher that skips TLS verification for self-signed
-// Omada controller certs, or undefined (default dispatcher = verify TLS).
+// Outbound requests to controllers and webhooks never follow redirects
+// (`redirect: "manual"`, a 3xx is then an ordinary non-ok response). sanitizeBaseUrl()
+// and sanitizeRequestUrl() only vet the FIRST URL; a followed redirect could land on
+// an internal or metadata address, and fetch re-sends a POST body (Omada
+// client_secret, UniFi password) on a 307/308. T-1349.
+
+// Returns the undici dispatcher for a controller: TLS verification skipped only
+// when explicitly disabled for self-signed controller certs.
 function omadaDispatcher(verifyTls) {
-  return tlsVerifyDisabled(verifyTls) ? insecureTlsAgent() : undefined;
+  return controllerAgent(tlsVerifyDisabled(verifyTls));
 }
 
 // Hit /api/info on a controller to discover its omadacId. No auth required.
 async function omadaGetInfo(baseUrl, verifyTls) {
   const safeBase = await sanitizeBaseUrl(baseUrl);
   const url = `${safeBase}/api/info`;
-  const r = await fetch(url, { dispatcher: omadaDispatcher(verifyTls), signal: AbortSignal.timeout(8000) });
+  const r = await undiciFetch(url, { redirect: "manual", dispatcher: omadaDispatcher(verifyTls), signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`/api/info HTTP ${r.status}`);
   const data = await r.json();
   if (data.errorCode !== 0) throw new Error(data.msg || "info error");
@@ -2290,15 +2361,20 @@ async function omadaGetToken(controller, force = false) {
   });
   let r;
   try {
-    r = await fetch(url, {
+    r = await undiciFetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body, dispatcher: omadaDispatcher(controller.verify_tls), signal: AbortSignal.timeout(8000)
+      body, redirect: "manual", dispatcher: omadaDispatcher(controller.verify_tls), signal: AbortSignal.timeout(8000)
     });
   } catch(e) {
     // Could not even reach the controller to authenticate — a monitoring-plane
     // fault, not a statement about any monitored device.
     throw new OmadaPlaneError(`token request: ${e.message}`, "timeout");
+  }
+  if (r.status >= 300 && r.status < 400) {
+    // Redirects are not followed (T-1349). This is a wrong base_url, not bad
+    // credentials, so it must not start the auth backoff.
+    throw new OmadaPlaneError(`token HTTP ${r.status}: controller redirected - fix the base URL`, "http");
   }
   if (!r.ok) { omadaNoteAuthFailure(controller.id, `token HTTP ${r.status}`); throw new OmadaPlaneError(`token HTTP ${r.status}`, "auth"); }
   const data = await r.json();
@@ -2337,8 +2413,9 @@ async function omadaAuthedGet(controller, url, path, label) {
     const token = await omadaGetToken(controller, attempt > 0);
     let r;
     try {
-      r = await fetch(url, {
+      r = await undiciFetch(url, {
         headers:    { Authorization: `AccessToken=${token}` },
+        redirect:   "manual",
         dispatcher: omadaDispatcher(controller.verify_tls),
         signal:     AbortSignal.timeout(8000)
       });
@@ -2753,7 +2830,7 @@ async function omadaLteCheck(controllerId, siteId, customerId, siteName, custome
 const unifiSessions = {}; // { controllerId: { cookies, expiresAt } }
 
 function unifiDispatcher(verifyTls) {
-  return tlsVerifyDisabled(verifyTls) ? insecureTlsAgent() : undefined;
+  return controllerAgent(tlsVerifyDisabled(verifyTls));
 }
 
 async function unifiGetHeaders(controller) {
@@ -2765,10 +2842,11 @@ async function unifiGetHeaders(controller) {
     return { "Cookie": cached.cookies, "Content-Type": "application/json" };
   }
   const loginUrl = await buildControllerUrl(controller.base_url, "/api/auth/login");
-  const r = await fetch(loginUrl, {
+  const r = await undiciFetch(loginUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username: controller.username, password: controller.password }),
+    redirect: "manual",
     dispatcher: unifiDispatcher(controller.verify_tls),
     signal: AbortSignal.timeout(8000)
   });
@@ -2783,8 +2861,9 @@ async function unifiGetHeaders(controller) {
 async function unifiApiGet(controller, path) {
   const headers = await unifiGetHeaders(controller);
   const requestUrl = await buildControllerUrl(controller.base_url, path);
-  const r = await fetch(requestUrl, {
+  const r = await undiciFetch(requestUrl, {
     headers,
+    redirect: "manual",
     dispatcher: unifiDispatcher(controller.verify_tls),
     signal: AbortSignal.timeout(8000)
   });
@@ -2998,20 +3077,44 @@ function scriptCheck(command, timeout=5000) {
     const t0 = Date.now();
     const parts = (command||"").trim().split(/\s+/);
     const [bin, ...args] = parts;
-    let stdout = "", stderr = "", done = false;
-    const child = spawn(bin, args, { timeout, stdio: ["ignore","pipe","pipe"] });
-    child.stdout.on("data", d => { stdout += d.toString().slice(0, 500); });
-    child.stderr.on("data", d => { stderr += d.toString().slice(0, 200); });
-    child.on("close", code => {
+    let stdout = "", stderr = "", done = false, killTimer = null, graceTimer = null;
+    // detached: the script leads its own process group, so the kill below takes
+    // anything it started in the background too. Otherwise a script ending in
+    // "daemon &" left one orphan per poll now that the check settles.
+    const child = spawn(bin, args, { timeout, stdio: ["ignore","pipe","pipe"], detached: true });
+    const killGroup = () => {
+      try { process.kill(-child.pid, "SIGKILL"); } catch { /* group already gone */ }
+    };
+    // Settles exactly once and releases everything the child could still hold.
+    // "close" waits for the stdio pipes, and a script that leaves a background
+    // process holding stdout never gets one: the check never settled and its
+    // monitor was skipped forever. "exit" (plus a short drain grace) and a
+    // SIGKILL backstop for scripts that ignore the SIGTERM from `timeout` now
+    // settle it too (T-1349).
+    const finish = (code, detailOverride) => {
       if (done) return; done = true;
-      const ok = code === 0;
-      const detail = (stdout.trim() || stderr.trim() || `exit ${code ?? "timeout"}`).slice(0, 255);
+      clearTimeout(killTimer); clearTimeout(graceTimer);
+      if (child.pid) killGroup();
+      child.stdout.destroy(); child.stderr.destroy();
+      const ok = code === 0 && !detailOverride;
+      const detail = (detailOverride || stdout.trim() || stderr.trim() || `exit ${code ?? "timeout"}`).slice(0, 255);
       resolve({ type:"script", ok, response_ms: Date.now()-t0, detail });
+    };
+    // Cap the TOTAL kept, not each chunk: the old per-chunk slice let a chatty
+    // script grow these strings without limit until the timeout.
+    child.stdout.on("data", d => { if (stdout.length < 500) stdout = (stdout + d.toString()).slice(0, 500); });
+    child.stderr.on("data", d => { if (stderr.length < 200) stderr = (stderr + d.toString()).slice(0, 200); });
+    child.on("close", code => finish(code));
+    child.on("exit", code => {
+      graceTimer = setTimeout(() => finish(code), 250);
+      graceTimer.unref?.();
     });
-    child.on("error", e => {
-      if (done) return; done = true;
-      resolve({ type:"script", ok:false, response_ms: Date.now()-t0, detail: e.message });
-    });
+    child.on("error", e => finish(null, e.message));
+    killTimer = setTimeout(() => {
+      killGroup();
+      finish(null, "timeout (killed)");
+    }, (Number(timeout) || 5000) + 2000);
+    killTimer.unref?.();
   });
 }
 
@@ -3063,10 +3166,44 @@ function clampCheckTimeout(v) {
 }
 
 // Monitor ids whose checks are currently running; see pollAll().
-const _checksInFlight = new Set();
+// Map, not Set: each poll stores its own token, so a late release from an older
+// poll can never clear a newer poll's entry.
+const _checksInFlight = new Map();
+// A check that never settles must not stop its monitor for good. After this
+// long the monitor is released (with a warning) and polled again.
+const CHECK_STALL_RELEASE_MS = 3 * 90_000;
 
-async function runChecks(def) {
-  return Promise.all((def.checks||[{type:"ping"}]).map(async c => {
+// Backstop for any check path that can fail to settle (a DB call, a controller
+// client, a future check type). Longer than any clamped timeout plus the work a
+// controller check does around it, so it only fires on a genuine hang (T-1349).
+const CHECK_WATCHDOG_MS = 90_000;
+function withCheckWatchdog(c, p) {
+  let t;
+  const fired = new Promise(resolve => {
+    t = setTimeout(() => {
+      const detail = `check did not finish within ${CHECK_WATCHDOG_MS / 1000}s`;
+      // A hung controller read says nothing about the device: keep it indeterminate.
+      if (String(c.type || "").startsWith("omada_")) {
+        return resolve(omadaCheckFailure(c.type, new OmadaPlaneError(detail, "timeout"), c.controller_id));
+      }
+      resolve({ type: c.type, ok: false, detail });
+    }, CHECK_WATCHDOG_MS);
+    t.unref?.();
+  });
+  return Promise.race([p, fired]).finally(() => clearTimeout(t));
+}
+
+// onAllSettled fires when every ORIGINAL check has settled, which can be after
+// the watchdog already answered. pollAll() keeps the monitor "in flight" until
+// then, so a hung check is never started a second time on top of itself.
+async function runChecks(def, onAllSettled) {
+  const list = def.checks || [{ type: "ping" }];
+  const originals = list.map(c => runOneCheck(def, c));
+  if (onAllSettled) Promise.allSettled(originals).then(onAllSettled);
+  return Promise.all(originals.map((p, i) => withCheckWatchdog(list[i], p)));
+}
+
+async function runOneCheck(def, c) {
     // Wrap every check in a try/catch so one malformed check (bad URL, etc.)
     // can never crash the poll loop or leak an unhandled rejection.
     try {
@@ -3096,7 +3233,6 @@ async function runChecks(def) {
       }
       return { type:c.type, ok:false, detail:`check error: ${e.message}` };
     }
-  }));
 }
 
 
@@ -3552,6 +3688,14 @@ function encodeHeaderValue(value) {
   return `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`;
 }
 
+// Webhooks may target LAN hosts (ntfy, n8n), so only metadata ranges are
+// refused, and they are checked on the address actually connected to.
+let _webhookAgent = null;
+function webhookAgent() {
+  if (!_webhookAgent) _webhookAgent = new UndiciAgent({ connect: { lookup: metadataLookup } });
+  return _webhookAgent;
+}
+
 async function postWebhook(url, body) {
   // Validate and reconstruct from parsed components — breaks taint chain (SSRF hardening)
   let safeUrl;
@@ -3566,13 +3710,16 @@ async function postWebhook(url, body) {
       "User-Agent":    "applegate-monitor-webhook/1.0"
     };
     if (body.click) headers["Click"] = encodeHeaderValue(body.click);
-    const r = await fetch(safeUrl, {
+    const r = await undiciFetch(safeUrl, {
       method:  "POST",
       headers,
       body:    body.message || "",
+      redirect: "manual",
+      dispatcher: webhookAgent(),
       signal:  AbortSignal.timeout(8000)
     });
     if (!r.ok) {
+      if (r.status >= 300 && r.status < 400) throw new Error(`HTTP ${r.status} redirect not followed - use the final webhook URL`);
       // Report the status only. Reflecting the upstream response body back to the
       // caller (e.g. the operator "test webhook" button) would leak the contents
       // of whatever URL was configured — a read-SSRF/exfil primitive.
@@ -3580,16 +3727,19 @@ async function postWebhook(url, body) {
     }
     return { status: r.status };
   }
-  const r = await fetch(safeUrl, {
+  const r = await undiciFetch(safeUrl, {
     method:  "POST",
     headers: {
       "Content-Type": "application/json",
       "User-Agent":   "applegate-monitor-webhook/1.0"
     },
     body:   JSON.stringify(body),
+    redirect: "manual",
+    dispatcher: webhookAgent(),
     signal: AbortSignal.timeout(8000)
   });
   if (!r.ok) {
+    if (r.status >= 300 && r.status < 400) throw new Error(`HTTP ${r.status} redirect not followed - use the final webhook URL`);
     // Report the status only — see the _ntfy branch above; the upstream body is
     // not surfaced to the caller to avoid a read-SSRF/exfil primitive.
     throw new Error(`HTTP ${r.status}`);
@@ -4213,10 +4363,18 @@ async function pollAll(force = false) {
     // A monitor whose previous checks are still running is skipped (filter above)
     // rather than started again on top of them. Without this a check that never
     // finished was relaunched every interval, piling up sockets and buffers.
-    _checksInFlight.add(def.id);
+    const flight = Symbol(def.id);
+    _checksInFlight.set(def.id, flight);
+    const release = () => { if (_checksInFlight.get(def.id) === flight) _checksInFlight.delete(def.id); };
+    const stall = setTimeout(() => {
+      if (_checksInFlight.get(def.id) !== flight) return;
+      addLog({ level:"warn", server:def.name, message:`checks still running after ${CHECK_STALL_RELEASE_MS / 1000}s - releasing the monitor so it is polled again` });
+      release();
+    }, CHECK_STALL_RELEASE_MS);
+    stall.unref?.();
     let checks;
-    try { checks = await runChecks(def); }
-    finally { _checksInFlight.delete(def.id); }
+    try { checks = await runChecks(def, () => { clearTimeout(stall); release(); }); }
+    catch (e) { clearTimeout(stall); release(); throw e; }
     // Indeterminate checks (Omada controller unreadable) carry no device information, so
     // they may neither mark the monitor down nor vouch that it is up. If EVERY check is
     // indeterminate the monitor keeps its previous status instead of inventing one
@@ -4846,10 +5004,56 @@ app.get("/api/log-events", requireAdmin, (req, res) => {
   req.on("close", () => { logClients = logClients.filter(c=>c!==res); });
 });
 
-app.post("/api/refresh", requireAuth, async (req, res) => {
-  await loadConfig();   // pick up newly added/edited servers without waiting for the next interval
-  await pollAll(true);  // force-poll every server, ignoring per-server intervals
-  res.json({ ok:true });
+// Force-polling every monitor is the most expensive thing a logged-in user can
+// trigger, so it is rate limited per user and concurrent clicks share one run (T-1349).
+const refreshLimiter = rateLimit({
+  windowMs:        60 * 1000,
+  max:             6,
+  standardHeaders: true,
+  legacyHeaders:   false,
+  // requireAuth runs first, so there is always a userId here.
+  keyGenerator:    req => `u:${req.session.userId}`,
+  message:         { error: "Refreshing too often - wait a minute and try again." }
+});
+let _forcedRefresh = null;
+
+// Endpoints that make outbound requests on demand (controller lookups, webhook
+// tests, geocoding). Per user, on top of the global per-IP API limit (T-1349).
+const outboundLimiter = rateLimit({
+  windowMs:        60 * 1000,
+  max:             60,
+  standardHeaders: true,
+  legacyHeaders:   false,
+  keyGenerator:    req => `u:${req.session.userId}`,
+  message:         { error: "Too many requests to external services - wait a minute and try again." }
+});
+// Nominatim's usage policy is about 1 request per second for the whole app.
+const geocodeLimiter = rateLimit({
+  windowMs:        60 * 1000,
+  max:             20,
+  standardHeaders: true,
+  legacyHeaders:   false,
+  keyGenerator:    req => `u:${req.session.userId}`,
+  message:         { error: "Too many address lookups - wait a minute and try again." }
+});
+app.post("/api/refresh", requireAuth, refreshLimiter, async (req, res) => {
+  if (!_forcedRefresh) {
+    _forcedRefresh = (async () => {
+      await loadConfig();   // pick up newly added/edited servers without waiting for the next interval
+      await pollAll(true);  // force-poll every server, ignoring per-server intervals
+    })().finally(() => { _forcedRefresh = null; });
+    // A failure after the 15 s answer below would otherwise vanish silently.
+    _forcedRefresh.catch(e => addLog({ level:"warn", server:"system", message:`manual refresh failed: ${e.message}` }));
+  }
+  // Answer within 15 s even if one monitor is slow: otherwise a single check
+  // pointed at a black hole made every user's Refresh hang for its full timeout.
+  // The poll keeps running and its results arrive over the live event stream.
+  let waitTimer;
+  const pending = await Promise.race([
+    _forcedRefresh.then(() => false),
+    new Promise(r => { waitTimer = setTimeout(() => r(true), 15_000); waitTimer.unref?.(); }),
+  ]).finally(() => clearTimeout(waitTimer));
+  res.json(pending ? { ok:true, pending:true } : { ok:true });
 });
 
 // Audit log — admin-only, paginated, filterable by action prefix
@@ -5658,7 +5862,7 @@ app.post("/api/admin/settings/weekly-report/send", requireAdmin, async (req, res
 
 // Geocoding proxy — tries Nominatim first, falls back to Photon if no results.
 // Admin-only; used by the server edit form to resolve an address to lat/lng.
-app.get("/api/admin/geocode", requireAuth, async (req, res) => {
+app.get("/api/admin/geocode", requireAuth, geocodeLimiter, async (req, res) => {
   const q = (req.query.q || "").trim();
   if (!q) return res.status(400).json({ error: "Missing query" });
   const headers = {
@@ -6052,7 +6256,7 @@ app.delete("/api/admin/webhooks/:id", requireAuth, async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-app.post("/api/admin/webhooks/:id/test", requireAuth, async (req, res) => {
+app.post("/api/admin/webhooks/:id/test", requireAuth, outboundLimiter, async (req, res) => {
   try {
     const [rows] = await db.query("SELECT * FROM status_webhooks WHERE id=?", [req.params.id]);
     if (!rows.length) return res.status(404).json({ error:"Webhook not found" });
@@ -6349,7 +6553,7 @@ app.get("/api/admin/omada-controllers", requireAuth, async (req, res) => {
 });
 
 // Create controller — auto-discovers omadacId, tests auth, stores everything
-app.post("/api/admin/omada-controllers", requireAuth, async (req, res) => {
+app.post("/api/admin/omada-controllers", requireAuth, outboundLimiter, async (req, res) => {
   const { name, base_url, client_id, client_secret, verify_tls, group_ids } = req.body;
   if (!name || !base_url || !client_id || !client_secret) {
     return res.status(400).json({ error: "name, base_url, client_id and client_secret are required" });
@@ -6400,7 +6604,7 @@ app.post("/api/admin/omada-controllers", requireAuth, async (req, res) => {
   }
 });
 
-app.put("/api/admin/omada-controllers/:id", requireAuth, async (req, res) => {
+app.put("/api/admin/omada-controllers/:id", requireAuth, outboundLimiter, async (req, res) => {
   const id = parseInt(req.params.id);
   const { name, base_url, client_id, client_secret, verify_tls, group_ids } = req.body;
   if (!name || !base_url || !client_id) {
@@ -6490,7 +6694,7 @@ app.delete("/api/admin/omada-controllers/:id", requireAuth, async (req, res) => 
 });
 
 // List sites for a controller — viewers can browse only their own controllers' sites
-app.get("/api/admin/omada-controllers/:id/sites", requireAuth, async (req, res) => {
+app.get("/api/admin/omada-controllers/:id/sites", requireAuth, outboundLimiter, async (req, res) => {
   const id = parseInt(req.params.id);
   try {
     const [rows] = await db.query("SELECT * FROM status_omada_controllers WHERE id=?", [id]);
@@ -6507,7 +6711,7 @@ app.get("/api/admin/omada-controllers/:id/sites", requireAuth, async (req, res) 
 });
 
 // List APs and switches for a site (excludes gateways)
-app.get("/api/admin/omada-controllers/:id/sites/:siteId/devices", requireAuth, async (req, res) => {
+app.get("/api/admin/omada-controllers/:id/sites/:siteId/devices", requireAuth, outboundLimiter, async (req, res) => {
   const id = parseInt(req.params.id);
   try {
     const [rows] = await db.query("SELECT * FROM status_omada_controllers WHERE id=?", [id]);
@@ -6580,7 +6784,7 @@ app.get("/api/admin/unifi-controllers", requireAuth, async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-app.post("/api/admin/unifi-controllers", requireAuth, async (req, res) => {
+app.post("/api/admin/unifi-controllers", requireAuth, outboundLimiter, async (req, res) => {
   const { name, base_url, username, password, api_key, verify_tls, group_ids } = req.body;
   if (!name || !base_url) return res.status(400).json({ error: "name and base_url are required" });
   if (!api_key && (!username || !password)) return res.status(400).json({ error: "Either api_key or username+password required" });
@@ -6615,7 +6819,7 @@ app.post("/api/admin/unifi-controllers", requireAuth, async (req, res) => {
   }
 });
 
-app.put("/api/admin/unifi-controllers/:id", requireAuth, async (req, res) => {
+app.put("/api/admin/unifi-controllers/:id", requireAuth, outboundLimiter, async (req, res) => {
   const id = parseInt(req.params.id);
   const { name, base_url, username, password, api_key, verify_tls, group_ids } = req.body;
   if (!name || !base_url) return res.status(400).json({ error: "name and base_url are required" });
@@ -6681,7 +6885,7 @@ app.delete("/api/admin/unifi-controllers/:id", requireAuth, async (req, res) => 
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-app.get("/api/admin/unifi-controllers/:id/sites", requireAuth, async (req, res) => {
+app.get("/api/admin/unifi-controllers/:id/sites", requireAuth, outboundLimiter, async (req, res) => {
   const id = parseInt(req.params.id);
   try {
     const [rows] = await db.query("SELECT * FROM status_unifi_controllers WHERE id=?", [id]);
@@ -6694,7 +6898,7 @@ app.get("/api/admin/unifi-controllers/:id/sites", requireAuth, async (req, res) 
   } catch(e) { res.status(502).json({ error: e.message }); }
 });
 
-app.get("/api/admin/unifi-controllers/:id/sites/:site/devices", requireAuth, async (req, res) => {
+app.get("/api/admin/unifi-controllers/:id/sites/:site/devices", requireAuth, outboundLimiter, async (req, res) => {
   const id = parseInt(req.params.id);
   try {
     const [rows] = await db.query("SELECT * FROM status_unifi_controllers WHERE id=?", [id]);

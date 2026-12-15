@@ -16,10 +16,11 @@ function slice(startMarker, endMarker) {
 }
 const code = slice("function encodeHeaderValue", "async function sendEmailAlert");
 // sanitizeRequestUrl is SSRF hardening that blocks loopback; stub it for the test.
+const { Agent: UndiciAgent, fetch: undiciFetch } = require("undici");
 const { encodeHeaderValue, postWebhook } = new Function(
-  "sanitizeRequestUrl",
+  "sanitizeRequestUrl", "UndiciAgent", "undiciFetch", "metadataLookup",
   `${code}\nreturn { encodeHeaderValue, postWebhook };`
-)((u) => new URL(u).toString());
+)((u) => new URL(u).toString(), UndiciAgent, undiciFetch, require("node:dns").lookup);
 
 function decode(v) {
   const m = /^=\?UTF-8\?B\?([A-Za-z0-9+/=]+)\?=$/.exec(v);

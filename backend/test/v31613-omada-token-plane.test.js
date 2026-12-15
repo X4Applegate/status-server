@@ -90,7 +90,9 @@ function buildOmadaClient() {
 
   const sandbox = {
     fetch: stubFetch,
+    undiciFetch: stubFetch,
     UndiciAgent: class { constructor(o) { this.o = o; } },
+    controllerLookup: () => {},
     addLog: (e) => { calls.logs.push(e); },
     sanitizeBaseUrl:    async (u) => u,
     sanitizePathSegment: (s) => s,
@@ -354,7 +356,7 @@ test("runChecks keeps an escaped plane fault indeterminate", () => {
 // -- 3. The poll loop must not turn a blind check into an outage -------------
 
 test("the poll loop excludes indeterminate checks from the status calculation", () => {
-  const loop = sourceBetween("try { checks = await runChecks(def); }", "const inMaintenance");
+  const loop = sourceBetween("try { checks = await runChecks(def", "const inMaintenance");
   assert.match(loop, /const decisive\s+= checks\.filter\(c => !c\.indeterminate\)/,
     "indeterminate checks must be separated from device-state checks");
   assert.match(loop, /decisive\.every\(c=>c\.ok\) \? "up" : decisive\.some\(c=>c\.ok\) \? "degraded" : "down"/,
@@ -364,13 +366,13 @@ test("the poll loop excludes indeterminate checks from the status calculation", 
 });
 
 test("a fully blind poll holds the previous status instead of reporting down", () => {
-  const loop = sourceBetween("try { checks = await runChecks(def); }", "const inMaintenance");
+  const loop = sourceBetween("try { checks = await runChecks(def", "const inMaintenance");
   assert.match(loop, /if \(rawOverall === null\) \{\s*\n\s*overall = \(prev\.overall && prev\.overall !== "pending"\) \? prev\.overall : "pending";/,
     "with nothing measurable, the last known device state must be retained");
 });
 
 test("a blind poll records no uptime sample — neither up nor down", () => {
-  const loop = sourceBetween("try { checks = await runChecks(def); }", "const inMaintenance");
+  const loop = sourceBetween("try { checks = await runChecks(def", "const inMaintenance");
   assert.match(loop, /rawOverall === null\s*\n?\s*\? \(prev\.uptimeHistory \|\| \[\]\)\.slice\(-90\)/,
     "a blind poll must not append to the uptime history; `null === \"up\"` is false, " +
     "so the unguarded form pushed a FALSE sample and deflated the figures");
@@ -426,7 +428,7 @@ test("controller health is tracked once per controller, not once per monitor", (
 });
 
 test("a successful controller read clears the plane-health warning", () => {
-  const fn = sourceBetween("function omadaNoteControllerReadable", "// Returns an undici dispatcher");
+  const fn = sourceBetween("function omadaNoteControllerReadable", "// Returns the undici dispatcher");
   assert.match(fn, /delete _omadaUnreadable\[key\]/,
     "recovery must clear the warning state");
   assert.match(fn, /readable again after/,

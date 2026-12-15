@@ -3959,7 +3959,7 @@ async function loadServerList(){
     }
     return;
   } catch(e) {
-    if (!cached) el.innerHTML = `<div class="empty-state">Failed to load: ${e.message}</div>`;
+    if (!cached) el.innerHTML = `<div class="empty-state">Failed to load: ${_escHtml(e.message)}</div>`;
   }
 }
 
@@ -4552,7 +4552,7 @@ async function loadUserList(generation = managementLoadGeneration){
     cacheSet("admin-users", users);
     renderAdminUserList(users);
   } catch(e){
-    if (managementLoadIsCurrent("users", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed: ${e.message}</div>`;
+    if (managementLoadIsCurrent("users", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed: ${_escHtml(e.message)}</div>`;
   }
   loadInvitePanel();
 }
@@ -4968,7 +4968,7 @@ async function loadSettings(generation = managementLoadGeneration){
         </div>
       </div>`;
   } catch(e) {
-    if (managementLoadIsCurrent("settings", generation)) el.innerHTML = `<div class="empty-state">Failed to load settings: ${e.message}</div>`;
+    if (managementLoadIsCurrent("settings", generation)) el.innerHTML = `<div class="empty-state">Failed to load settings: ${_escHtml(e.message)}</div>`;
   }
 }
 
@@ -5228,7 +5228,7 @@ async function loadWebhookList(generation = managementLoadGeneration){
     cacheSet("admin-webhooks", hooks);
     renderAdminWebhookList(hooks);
   } catch(e){
-    if (managementLoadIsCurrent("webhooks", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed: ${e.message}</div>`;
+    if (managementLoadIsCurrent("webhooks", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed: ${_escHtml(e.message)}</div>`;
   }
 }
 
@@ -5415,7 +5415,7 @@ async function loadGroupList(generation = managementLoadGeneration){
     cacheSet("admin-groups", adminGroups);
     renderAdminGroupList(adminGroups);
   } catch(e) {
-    if (managementLoadIsCurrent("groups", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed to load: ${e.message}</div>`;
+    if (managementLoadIsCurrent("groups", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed to load: ${_escHtml(e.message)}</div>`;
   }
 }
 
@@ -5959,7 +5959,7 @@ async function loadOmadaList(generation = managementLoadGeneration){
     cacheSet("admin-omada", adminOmada);
     renderAdminOmadaList(adminOmada);
   } catch(e) {
-    if (managementLoadIsCurrent("omada", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed to load: ${e.message}</div>`;
+    if (managementLoadIsCurrent("omada", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed to load: ${_escHtml(e.message)}</div>`;
   }
 }
 
@@ -6337,7 +6337,7 @@ async function loadSquareList(generation = managementLoadGeneration){
     cacheSet("admin-square", adminSquare);
     renderAdminSquareList(adminSquare);
   } catch(e) {
-    if (managementLoadIsCurrent("square", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed to load: ${e.message}</div>`;
+    if (managementLoadIsCurrent("square", generation) && !cached) el.innerHTML = `<div class="empty-state">Failed to load: ${_escHtml(e.message)}</div>`;
   }
 }
 
@@ -7231,7 +7231,7 @@ async function loadBannerList(generation = managementLoadGeneration){
     if (!managementLoadIsCurrent("banners", generation)) return;
     renderAdminBannerList(adminBanners);
   } catch(e) {
-    if (managementLoadIsCurrent("banners", generation)) el.innerHTML = `<div class="empty-state">Failed to load: ${e.message}</div>`;
+    if (managementLoadIsCurrent("banners", generation)) el.innerHTML = `<div class="empty-state">Failed to load: ${_escHtml(e.message)}</div>`;
   }
 }
 
@@ -7383,14 +7383,14 @@ async function loadApiKeyList(generation = managementLoadGeneration) {
     if (!managementLoadIsCurrent("apikeys", generation)) return;
     if (!r.ok) {
       const d = await r.json().catch(()=>({}));
-      if (managementLoadIsCurrent("apikeys", generation)) el.innerHTML = `<div class="empty-state">Failed to load: ${d.error || r.statusText}</div>`;
+      if (managementLoadIsCurrent("apikeys", generation)) el.innerHTML = `<div class="empty-state">Failed to load: ${_escHtml(d.error || r.statusText)}</div>`;
       return;
     }
     const keys = await r.json();
     if (!managementLoadIsCurrent("apikeys", generation)) return;
     renderApiKeyList(keys);
   } catch(e) {
-    if (managementLoadIsCurrent("apikeys", generation)) el.innerHTML = `<div class="empty-state">Error: ${e.message}</div>`;
+    if (managementLoadIsCurrent("apikeys", generation)) el.innerHTML = `<div class="empty-state">Error: ${_escHtml(e.message)}</div>`;
   }
 }
 
