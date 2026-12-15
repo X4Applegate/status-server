@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [3.16.19] — Unreleased
+## [3.16.19] — 2026-12-14
 
 ### Fixed
 - **An Omada LTE check could stay "device state unknown" forever on a readable controller (T-1355).** The LTE check tries up to eight API paths to find the one this controller's firmware exposes. Since 3.16.13 it stopped at the first error that looked like a controller fault, and an HTTP 404 counted as one. So when the first path didn't exist (Cafe Calaveras, Joe controller in MSP mode: `/gateways/{mac}` → 404), the check never tried the other seven and showed a grey "Controller unreadable" chip on every poll, even though the gateway check on the same controller was reading fine. Now only authentication and connection failures stop the search. A missing path moves on to the next one, and if none exposes cellular data the check falls back to the gateway's own state, as it was designed to.
