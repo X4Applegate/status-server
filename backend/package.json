@@ -19,7 +19,7 @@
     "express-session": "^1.19.0",
     "google-auth-library": "^11.4.1",
     "helmet": "^9.0.0",
-    "mysql2": "^3.26.6",
+    "mysql2": "^3.27.0",
     "nodemailer": "^10.6.7",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
