@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ---
 
+## [3.16.20] — 2026-12-24
+
+### Changed
+- Updated the database driver `mysql2` from 3.26.6 to 3.27.0 (#83). No app code or database changes.
+
 ## [3.16.19] — 2026-12-14
 
 ### Fixed
