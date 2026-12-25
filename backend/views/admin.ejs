@@ -26,7 +26,7 @@
   --green:#47cd89;--green-soft:rgba(71,205,137,0.12);
   --red:#f97066;--red-soft:rgba(249,112,102,0.12);
   --warn:#fdb022;--warn-soft:rgba(253,176,34,0.12);
-  --sans:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;--r:10px;--r-sm:7px;
+  --sans:'Public Sans',sans-serif;--mono:'JetBrains Mono',monospace;--r:10px;--r-sm:7px;
 }
 
 /* smooth theme transition */
@@ -821,9 +821,9 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
 .ni-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
 @media(max-width:800px){.admin-kpi-grid{grid-template-columns:1fr 1fr}.admin-kpi:nth-child(5){margin-top:12px}}
 </style>
+<link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
-<div class="bg-glow"></div>
 <div class="drawer-overlay" id="sharedOverlay" onclick="closeAll()" aria-hidden="true"></div>
 
 <!-- Confirm dialog -->
@@ -864,8 +864,8 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
 <!-- Spotlight search (⌘K / Ctrl+K) -->
 <!-- New incident modal -->
 <div class="ni-overlay" id="newIncidentOverlay" hidden onclick="if(event.target===this)closeNewIncidentModal()">
-  <div class="ni-modal" role="dialog" aria-modal="true" aria-labelledby="niTitle">
-    <div class="ni-title" id="niTitle">Create incident</div>
+  <div class="ni-modal" role="dialog" aria-modal="true" aria-labelledby="niHeading">
+    <div class="ni-title" id="niHeading">Create incident</div>
     <div class="ni-row">
       <div class="ni-label">Service</div>
       <select class="ni-select" id="niServerId"></select>
@@ -948,10 +948,10 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
 </div>
 
 <!-- ADMIN DRAWER -->
-<div class="drawer" id="adminDrawer" role="dialog" aria-modal="true" aria-labelledby="adminDrawerTitle" aria-hidden="true">
+<div class="drawer editor-page" id="adminDrawer" role="region" aria-labelledby="adminDrawerTitleText" aria-hidden="true">
   <div class="drawer-header">
-    <div class="drawer-title" id="adminDrawerTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg><span id="adminDrawerTitleText">Edit configuration</span></div>
-    <button class="drawer-close" onclick="closeAdmin()" aria-label="Close editor">✕</button>
+    <a class="crumb" id="editorCrumb" href="/admin">← Back</a>
+    <h1 class="drawer-title" id="adminDrawerTitle"><span id="adminDrawerTitleText" tabindex="-1">Edit</span></h1>
   </div>
   <div id="aListView" class="admin-section">
     <div class="drawer-toolbar">
@@ -961,7 +961,6 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
       <button class="btn" id="importBtn" onclick="triggerImport()" style="font-size:11px;padding:5px 11px;display:none" title="Import servers from JSON">⬆ Import</button>
       <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="handleImportFile(this)">
       <button class="btn" id="exportBtn" onclick="exportServers()" style="font-size:11px;padding:5px 11px;display:none" title="Export all servers to JSON">⬇ Export</button>
-      <button class="btn btn-primary" id="addBtn" onclick="showServerForm(null)" style="font-size:11px;padding:5px 11px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span id="addBtnLabel">Add Server</span></button>
     </div>
     <div class="admin-management-layout">
       <aside class="management-directory" aria-labelledby="managementDirectoryTitle">
@@ -1017,10 +1016,10 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
         <div class="form-heading" id="fHeading">Add Server</div>
         <input type="hidden" id="fId">
         <div class="form-grid">
-          <div class="fg"><label class="flabel">Server Name *</label><input class="finput" id="fName" placeholder="e.g. Web Server"></div>
-          <div class="fg"><label class="flabel">Host / IP *</label><input class="finput" id="fHost" placeholder="e.g. 10.0.0.2"></div>
+          <div class="fg"><label class="flabel">Service name *</label><input class="finput" id="fName" placeholder="e.g. Web Server"></div>
+          <div class="fg"><label class="flabel">Address *</label><input class="finput" id="fHost" placeholder="e.g. 10.0.0.2"></div>
           <div class="fg full">
-            <label class="flabel">Location <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(address or place name — pins server on map view)</span></label>
+            <label class="flabel">Location <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(address or place name — pins the service on the map)</span></label>
             <div style="display:flex;gap:8px">
               <input class="finput" id="fAddress" placeholder="e.g. 1600 Pennsylvania Ave NW, Washington DC" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();geocodeAddress()}">
               <button type="button" class="btn" id="fGeoBtn" onclick="geocodeAddress()" style="flex-shrink:0;white-space:nowrap">Look up</button>
@@ -1036,10 +1035,10 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
             </div>
           </div>
           <div class="fg full"><label class="flabel">Description</label><input class="finput" id="fDesc" placeholder="Short description"></div>
-          <div class="fg full"><label class="flabel">Section <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(optional — groups servers under a heading on the dashboard)</span></label><input class="finput" id="fCategory" placeholder="e.g. Omada Network, DNS Servers" list="categoryHints"><datalist id="categoryHints"></datalist></div>
+          <div class="fg full"><label class="flabel">Section <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(optional — a heading that groups services on the status page)</span></label><input class="finput" id="fCategory" placeholder="e.g. Omada Network, DNS Servers" list="categoryHints"><datalist id="categoryHints"></datalist></div>
           <div class="fg full"><label class="flabel">Sub-section <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(optional — nested heading within the section above)</span></label><input class="finput" id="fSubCategory" placeholder="e.g. WiFi, Switching, Core" list="subCategoryHints"><datalist id="subCategoryHints"></datalist></div>
           <div class="fg full"><label class="flabel">Tags <span style="font-weight:400;text-transform:none;letter-spacing:0">(comma-separated)</span></label><input class="finput" id="fTags" placeholder="production, web, db"></div>
-          <div class="fg"><label class="flabel">Poll Interval <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(seconds, min 10)</span></label>
+          <div class="fg"><label class="flabel">Check every <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)"></span></label>
             <select class="fselect" id="fInterval">
               <option value="20">20s (fast)</option>
               <option value="30" selected>30s (default)</option>
@@ -1048,7 +1047,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
               <option value="600">10m</option>
             </select>
           </div>
-          <div class="fg"><label class="flabel">Alert After <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(consecutive failed polls before alerting)</span></label>
+          <div class="fg"><label class="flabel">Alert after <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(failed checks in a row; higher means fewer false alarms)</span></label>
             <select class="fselect" id="fThreshold">
               <option value="1" selected>1 failure (immediate)</option>
               <option value="2">2 failures</option>
@@ -1058,13 +1057,13 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
               <option value="10">10 failures</option>
             </select>
           </div>
-          <div class="fg"><label class="flabel">SLA Target <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(% uptime goal — used in the SLA dashboard)</span></label><input class="finput" id="fSlaTarget" type="number" min="0" max="100" step="0.01" placeholder="e.g. 99.9"></div>
+          <div class="fg"><label class="flabel">Uptime target <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(percent, shown on the Uptime targets page)</span></label><input class="finput" id="fSlaTarget" type="number" min="0" max="100" step="0.01" placeholder="e.g. 99.9"></div>
           <div class="fg" id="fEnabledWrap" style="display:none"><label class="flabel">Monitoring</label><label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:400"><input type="checkbox" id="fEnabled" checked> Active — uncheck to pause monitoring without deleting the service</label></div>
-          <div class="fg full"><label class="flabel">Dashboards <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)" id="fGroupsHint">(pick one or more — this server appears in each)</span></label>
+          <div class="fg full"><label class="flabel">Status pages <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)" id="fGroupsHint">(pick one or more)</span></label>
             <div id="fGroupsPicker" style="background:var(--input-bg);border:1px solid var(--border-hi);border-radius:var(--r-sm);max-height:220px;overflow-y:auto;padding:8px"></div>
           </div>
-          <div class="fg full checks-wrap"><div class="checks-head"><label class="flabel" style="margin:0">Health Checks</label><button class="btn" onclick="addCrow()" style="font-size:11px;padding:4px 10px">+ Add Check</button></div><div class="check-rows" id="crowContainer"></div></div>
-          <div class="fg full"><label class="flabel">Runbook <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(markdown — shown on the detail panel when this service goes down, so on-call knows what to do)</span></label>
+          <div class="fg full checks-wrap"><div class="checks-head"><label class="flabel" style="margin:0">Checks</label><button class="btn" onclick="addCrow()" style="font-size:11px;padding:4px 10px">Add check</button></div><div class="check-rows" id="crowContainer"></div></div>
+          <div class="fg full"><label class="flabel">Steps if this goes down <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(markdown, for whoever is on call; visitors never see it)</span></label>
             <textarea class="finput" id="fRunbook" placeholder="## First steps&#10;1. SSH to host as deploy user&#10;2. `sudo systemctl status myapp`&#10;3. Check logs in /var/log/myapp/&#10;&#10;## Escalation&#10;- On-call: [pagerduty](https://...)&#10;- Vendor: support@example.com (account #12345)" style="min-height:140px;font-family:var(--mono);font-size:12px;line-height:1.5;resize:vertical"></textarea>
           </div>
           <div class="fg full" id="fBadgeSection" style="display:none">
@@ -1072,7 +1071,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
             <div style="background:var(--input-bg);border:1px solid var(--border-hi);border-radius:var(--r-sm);padding:12px;display:flex;flex-direction:column;gap:8px" id="fBadgeList"></div>
           </div>
         </div>
-        <div class="form-footer"><span class="form-err" id="fErr"></span><button class="btn btn-danger" id="fDeleteBtn" style="display:none;margin-right:auto" onclick="askDelFromForm()">Delete</button><button class="btn" onclick="showList()">Cancel</button><button class="btn btn-primary" onclick="submitForm()">Save Server</button></div>
+        <div class="form-footer"><span class="form-err" id="fErr"></span><button class="btn btn-danger" id="fDeleteBtn" style="display:none;margin-right:auto" onclick="askDelFromForm()">Delete</button><button class="btn" onclick="showList()">Cancel</button><button class="btn btn-primary" onclick="submitForm()">Save service</button></div>
       </div>
     </div>
   </div>
@@ -1223,7 +1222,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
             <input class="finput" id="mwEnd" type="datetime-local">
           </div>
           <div class="fg full">
-            <label class="flabel">Servers * <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(alerts suppressed during the window for everyone selected)</span></label>
+            <label class="flabel">Services * <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(alerts suppressed during the window for everyone selected)</span></label>
             <div id="mwServerPicker" style="background:var(--input-bg);border:1px solid var(--border-hi);border-radius:var(--r-sm);max-height:220px;overflow-y:auto;padding:8px"></div>
           </div>
           <div class="fg full"><label class="flabel">Customer-facing notes <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(optional — visible on public incident history; do not include secrets)</span></label><textarea class="finput" id="mwNotes" rows="3" placeholder="What's happening during this window?"></textarea></div>
@@ -1231,7 +1230,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
         <div class="form-footer">
           <span class="form-err" id="mwErr"></span>
           <button class="btn" onclick="closeAdmin()">Cancel</button>
-          <button class="btn btn-primary" onclick="submitMaintForm()">Save Window</button>
+          <button class="btn btn-primary" onclick="submitMaintForm()">Save maintenance</button>
         </div>
       </div>
     </div>
@@ -1254,16 +1253,16 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
           <div class="fg">
             <label class="flabel" for="bnSeverity">Severity</label>
             <select class="fselect" id="bnSeverity">
-              <option value="info">ℹ️ Info (blue)</option>
-              <option value="warning">⚠️ Warning (amber)</option>
-              <option value="critical">🚨 Critical (red)</option>
-              <option value="success">✅ Success (green)</option>
+              <option value="info">Info (blue)</option>
+              <option value="warning">Warning (amber)</option>
+              <option value="critical">Critical (red)</option>
+              <option value="success">Success (green)</option>
             </select>
           </div>
           <div class="fg">
             <label class="flabel" for="bnGroupId">Target Dashboard</label>
             <select class="fselect" id="bnGroupId">
-              <option value="">🌐 All dashboards (global)</option>
+              <option value="">Every status page</option>
             </select>
           </div>
           <div class="fg">
@@ -1292,7 +1291,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
         <div class="form-footer">
           <span class="form-err" id="bnErr"></span>
           <button class="btn" onclick="showList()">Cancel</button>
-          <button class="btn btn-primary" onclick="submitBannerForm()">Save Banner</button>
+          <button class="btn btn-primary" onclick="submitBannerForm()">Save announcement</button>
         </div>
       </div>
     </div>
@@ -1350,7 +1349,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
 }</pre>
           </div>
 
-          <div class="fg full" id="gServerPickerRow"><div class="flabel" id="gServerPickerLabel">Servers in this Group <span style="font-weight:400;text-transform:none;letter-spacing:0" id="gPickCount">(0 selected)</span></div>
+          <div class="fg full" id="gServerPickerRow"><div class="flabel" id="gServerPickerLabel">Services on this page <span style="font-weight:400;text-transform:none;letter-spacing:0" id="gPickCount">(0 selected)</span></div>
             <div id="gServerPicker" role="group" aria-labelledby="gServerPickerLabel" style="background:var(--input-bg);border:1px solid var(--border-hi);border-radius:var(--r-sm);max-height:220px;overflow-y:auto;padding:8px"></div>
           </div>
 
@@ -1371,8 +1370,8 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
                 <label class="flabel">Status Page Design</label>
                 <div class="form-grid" style="margin-top:6px">
                   <div class="fg full"><label class="flabel" for="gHeroTitle">Hero Title <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(replaces "All systems operational" when everything is up)</span></label><input class="finput" id="gHeroTitle" maxlength="200" placeholder="All systems go"></div>
-                  <div class="fg full"><label class="flabel" for="gKickerText">Kicker Text <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(replaces "Live service health" above the title)</span></label><input class="finput" id="gKickerText" maxlength="100" placeholder="Live service health"></div>
-                  <div class="fg full"><label class="flabel" for="gLayout">Service List Layout</label><select class="fselect" id="gLayout"><option value="default">Default — sidebar + scrollable list</option><option value="grid">Grid — 2-column service cards</option><option value="minimal">Minimal — full-width list, no sidebar</option></select></div>
+                  <div class="fg full"><label class="flabel" for="gKickerText">Kicker Text <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(optional, a small line above the title)</span></label><input class="finput" id="gKickerText" maxlength="100" placeholder="Coffee shop network"></div>
+                  <div class="fg full"><label class="flabel" for="gLayout">Service List Layout</label><select class="fselect" id="gLayout"><option value="default">Default: one column</option><option value="grid">Grid: two columns, best for many services</option><option value="minimal">Minimal: one column, no service details</option></select></div>
                 </div>
               </div>
               <div>
@@ -1387,7 +1386,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
           <span class="form-err" id="gErr"></span>
           <a id="gViewLink" href="#" target="_blank" style="font-size:11px;color:var(--blue);text-decoration:none;display:none;margin-right:auto">View public →</a>
           <button class="btn" onclick="showList()">Cancel</button>
-          <button class="btn btn-primary" onclick="submitGroupForm()">Save Group</button>
+          <button class="btn btn-primary" onclick="submitGroupForm()">Save status page</button>
         </div>
       </div>
     </div>
@@ -1420,7 +1419,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
           <span class="form-err" id="wErr"></span>
           <button class="btn" id="wTestBtn" onclick="testWebhookFromForm()" style="display:none">Send Test</button>
           <button class="btn" onclick="showList()">Cancel</button>
-          <button class="btn btn-primary" onclick="submitWebhookForm()">Save Webhook</button>
+          <button class="btn btn-primary" onclick="submitWebhookForm()">Save channel</button>
         </div>
       </div>
     </div>
@@ -1462,46 +1461,27 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
   </div>
 </div>
 
+<%
+  const NAV_ICONS = {
+    dash:'<path d="M3 12h4l3-8 4 16 3-8h4"/>', svc:'<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+    inc:'<path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4M12 17h.01"/>', cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    goal:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', page:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 14h6"/>',
+    say:'<path d="M4 10v4h3l7 4V6l-7 4H4Z"/><path d="M18 9a4 4 0 0 1 0 6"/>', bell:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4l2-2Z"/><path d="M10 21h4"/>',
+    plug:'<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8ZM12 17v4"/>', ppl:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5"/>',
+    log:'<path d="M5 6h14M5 12h14M5 18h9"/>', set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    find:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', menu:'<path d="M4 7h16M4 12h16M4 17h16"/>', chev:'<path d="m6 9 6 6 6-6"/>', out:'<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',
+    me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', key:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  };
+  const navIcon = (name, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[name]}</svg>`;
+  const brandMark = '<svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7.3v9.4L12 21.5 3.5 16.7V7.3L12 2.5Z"/><path d="M7 12.5h2.5l1.7-4 2 7.5 1.5-3.5H17" stroke-linecap="round" stroke-width="1.7"/></svg>';
+%>
 <!-- MAIN APP -->
 <div id="app">
-  <!-- Top bar -->
-  <div class="topbar">
-    <div class="brand">
-      <div class="brand-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue)"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/></svg></div>
-      <div class="brand-name">Applegate<span>Monitor</span></div>
-      <span id="appVersion" style="font-family:var(--mono);font-size:10px;color:var(--text-2);background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:1px 6px;margin-left:4px"></span>
-      <span style="font-family:var(--mono);font-size:11px;color:var(--text-2);margin-left:12px" id="clock">00:00:00</span>
-    </div>
-    <!-- Dashboard quick-nav: pills on wide screens, dropdown on narrow -->
-    <div class="topbar-dashboards" id="topbarDashboards"></div>
-    <div class="topbar-dash-menu" id="topbarDashMenu">
-      <button class="topbar-dash-btn" id="topbarDashBtn" onclick="toggleDashMenu(event)" aria-expanded="false" aria-controls="topbarDashPopup">
-        Dashboards
-        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-      <div class="topbar-dash-popup" id="topbarDashPopup"></div>
-    </div>
-    <button class="topbar-hamburger" id="topbarHamburger" onclick="toggleTopbarMenu(event)" title="Menu" aria-label="Open menu" aria-expanded="false" aria-controls="topbarRight">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-    </button>
-    <div class="topbar-right" id="topbarRight">
-      <span class="user-badge" id="userBadge" style="display:none;font-size:12px"></span>
-      <button class="btn btn-icon" id="spotlightBtn" onclick="openSpotlight()" title="Search (⌘K)" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button>
-      <button class="btn theme-toggle-admin" id="adminThemeToggle" type="button" onclick="toggleAdminTheme()" title="Switch color theme" aria-label="Switch color theme">
-        <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>
-        <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.5 8.5 0 1 0 20.5 14.1Z"/></svg>
-      </button>
-      <button class="btn btn-icon" id="loginBtn" onclick="window.location.href='/login'" style="display:none" title="Login"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></button>
-
-      <button class="btn btn-icon" id="profileBtn" onclick="openProfile()" style="display:none" title="My profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
-      <button class="btn btn-icon" id="pwdBtn" onclick="openChangePassword()" style="display:none" title="Change password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
-      <button class="btn btn-logs" id="logMenuBtn" onclick="openLogs()" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Logs<span class="log-badge" id="logBadge">0</span></button>
-      <button class="btn btn-icon" id="rfBtn" onclick="triggerRefresh()" style="display:none" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
-      <a class="btn btn-icon" href="<%- APP_HOME_URL %>" title="Go to dashboard" style="display:flex;align-items:center;gap:6px;text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></a>
-      <button class="btn map-toggle-btn" id="adminMapBtn" onclick="toggleAdminMap()" style="display:none">🗺 Map</button>
-      <button class="btn btn-danger" id="logoutBtn" onclick="doLogout()" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</button>
-    </div>
-  </div>
+  <!-- Phones only: brand and menu button. Everything else lives in the sidebar. -->
+  <header class="topbar">
+    <a class="brand" href="/admin"><%- brandMark %><span class="brand-name">Applegate Monitor</span></a>
+    <button class="rail-icon topbar-hamburger" id="topbarHamburger" type="button" onclick="toggleTopbarMenu(event)" aria-label="Open menu" aria-expanded="false" aria-controls="adminPrimaryNav"><%- navIcon("menu", 22) %></button>
+  </header>
 
   <!-- Update banner — hidden until version check confirms update available -->
   <div id="updateBanner" style="display:none;align-items:center;justify-content:space-between;gap:12px;padding:10px 24px;background:linear-gradient(90deg,rgba(99,102,241,0.12),rgba(99,102,241,0.06));border-bottom:1px solid rgba(99,102,241,0.25);font-size:13px;color:var(--text-hi)">
@@ -1517,126 +1497,120 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
 
   <!-- Split layout -->
   <div class="main-layout">
-    <aside class="admin-rail" id="adminPrimaryNav" aria-label="Operations navigation">
-      <div class="admin-rail-heading">
-        <div class="admin-rail-eyebrow">Operations console</div>
-        <div class="admin-rail-title">Control center</div>
-        <div class="admin-rail-subtitle">Monitor health, communicate incidents, and manage every status page.</div>
+    <aside class="admin-rail" id="adminPrimaryNav" aria-label="Main">
+      <a class="brand" href="/admin"><%- brandMark %><span class="brand-name">Applegate Monitor</span></a>
+      <button class="rail-search" id="spotlightBtn" type="button" onclick="openSpotlight()" style="display:none"><%- navIcon("find", 14) %><span>Find anything</span><kbd>Ctrl K</kbd></button>
+      <nav class="rail-nav" aria-label="Sections">
+        <div class="admin-nav-section">
+          <a class="admin-nav-item active" aria-current="page" href="/admin" data-nav-view="overview" onclick="showAdminOverview()"><%- navIcon("dash") %><span>Dashboard</span></a>
+          <a class="admin-nav-item" href="/admin/services" data-nav-view="services" onclick="showAdminService()"><%- navIcon("svc") %><span>Services</span></a>
+          <a class="admin-nav-item" href="/admin/incidents" data-nav-view="incidents" onclick="showAdminIncidents()"><%- navIcon("inc") %><span>Incidents</span><span class="admin-nav-item-badge" id="navIncidentCount" hidden></span></a>
+          <a class="admin-nav-item" href="/admin/maintenance" data-nav-view="maintenance" onclick="showAdminMaintenance()"><%- navIcon("cal") %><span>Maintenance</span></a>
+          <a class="admin-nav-item admin-full-nav" href="/admin/uptime" data-nav-tab="sla" onclick="openManagementTab('sla',this)"><%- navIcon("goal") %><span>Uptime targets</span></a>
+        </div>
+        <div class="admin-nav-section">
+          <a class="admin-nav-item" href="/admin/status-pages" data-nav-tab="groups" onclick="openManagementTab('groups',this)"><%- navIcon("page") %><span>Status pages</span></a>
+          <a class="admin-nav-item admin-only-nav" href="/admin/announcements" data-nav-tab="banners" onclick="openManagementTab('banners',this)"><%- navIcon("say") %><span>Announcements</span></a>
+          <a class="admin-nav-item" href="/admin/alerts" data-nav-tab="webhooks" onclick="openManagementTab('webhooks',this)"><%- navIcon("bell") %><span>Alert channels</span></a>
+        </div>
+        <div class="admin-nav-section">
+          <div class="admin-nav-family" data-nav-family="integrations">
+            <a class="admin-nav-item" href="/admin/integrations/omada"><%- navIcon("plug") %><span>Integrations</span></a>
+            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/omada" data-nav-tab="omada" onclick="openManagementTab('omada',this)"><span>Omada</span></a>
+            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/unifi" data-nav-tab="unifi" onclick="openManagementTab('unifi',this)"><span>UniFi</span></a>
+            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/square" data-nav-tab="square" onclick="openManagementTab('square',this)"><span>Square</span></a>
+          </div>
+          <div class="admin-nav-family admin-full-nav" data-nav-family="people">
+            <a class="admin-nav-item" href="/admin/people"><%- navIcon("ppl") %><span>People and keys</span></a>
+            <a class="admin-nav-item admin-nav-sub admin-only-nav" href="/admin/people" data-nav-tab="users" onclick="openManagementTab('users',this)"><span>People</span></a>
+            <a class="admin-nav-item admin-nav-sub admin-only-nav" href="/admin/api-keys" data-nav-tab="apikeys" onclick="openManagementTab('apikeys',this)"><span>API keys</span></a>
+          </div>
+          <a class="admin-nav-item admin-full-nav" href="/admin/activity" data-nav-tab="audit" onclick="openManagementTab('audit',this)"><%- navIcon("log") %><span>Activity</span></a>
+          <a class="admin-nav-item admin-full-nav" href="/admin/settings" data-nav-tab="settings" onclick="openManagementTab('settings',this)"><%- navIcon("set") %><span>Settings</span></a>
+        </div>
+      </nav>
+      <div class="topbar-dash-menu" id="topbarDashMenu">
+        <button class="topbar-dash-btn" id="topbarDashBtn" type="button" onclick="toggleDashMenu(event)" aria-expanded="false" aria-controls="topbarDashPopup">Open a status page<%- navIcon("chev", 14) %></button>
+        <div class="topbar-dash-popup" id="topbarDashPopup"></div>
+        <div id="topbarDashboards" hidden></div>
       </div>
-      <div class="admin-nav-section">
-        <div class="admin-nav-label">Workspace</div>
-        <button class="admin-nav-item active" type="button" data-nav-view="overview" aria-current="page" onclick="showAdminOverview()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          <span>Overview</span><span class="admin-nav-item-badge" id="navIssueCount">—</span>
-        </button>
+      <div class="rail-me" id="topbarRight">
+        <div class="rail-who"><span class="user-badge" id="userBadge" style="display:none"></span><span class="rail-version" id="appVersion"></span></div>
+        <button class="rail-icon" id="profileBtn" type="button" onclick="openProfile()" style="display:none" title="My profile" aria-label="My profile"><%- navIcon("me") %></button>
+        <button class="rail-icon" id="pwdBtn" type="button" onclick="openChangePassword()" style="display:none" title="Change password" aria-label="Change password"><%- navIcon("key") %></button>
+        <button class="rail-icon theme-toggle-admin" id="adminThemeToggle" type="button" onclick="toggleAdminTheme()" title="Switch between light and dark" aria-label="Switch between light and dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17Z" fill="currentColor"/></svg></button>
+        <button class="rail-icon" id="logoutBtn" type="button" onclick="doLogout()" style="display:none" title="Sign out" aria-label="Sign out"><%- navIcon("out") %></button>
+        <a class="btn" id="loginBtn" href="/login" style="display:none">Sign in</a>
       </div>
-      <div class="admin-nav-section">
-        <div class="admin-nav-label">Monitoring</div>
-        <button class="admin-nav-item" type="button" data-nav-view="services" onclick="showAdminService()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><line x1="7" y1="7" x2="7.01" y2="7"/><line x1="7" y1="17" x2="7.01" y2="17"/></svg><span>Services</span><span class="admin-nav-item-badge" id="navServiceCount">—</span></button>
-        <button class="admin-nav-item" type="button" data-nav-view="incidents" onclick="showAdminIncidents()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 2.9 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Incidents</span><span class="admin-nav-item-badge" id="navIncidentCount">—</span></button>
-        <button class="admin-nav-item" type="button" data-nav-view="maintenance" onclick="showAdminMaintenance()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="3" y1="11" x2="21" y2="11"/></svg><span>Maintenance</span><span class="admin-nav-item-badge" id="navMaintenanceCount">—</span></button>
-      </div>
-      <div class="admin-nav-section">
-        <div class="admin-nav-label">Communication</div>
-        <button class="admin-nav-item" type="button" data-nav-tab="groups" onclick="openManagementTab('groups',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg><span>Status pages</span></button>
-        <button class="admin-nav-item admin-only-nav" type="button" data-nav-tab="banners" onclick="openManagementTab('banners',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span>Announcements</span></button>
-        <button class="admin-nav-item" type="button" data-nav-tab="webhooks" onclick="openManagementTab('webhooks',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Alert channels</span></button>
-      </div>
-      <div class="admin-nav-section">
-        <div class="admin-nav-label">Platform</div>
-        <button class="admin-nav-item" type="button" data-nav-tab="omada" onclick="openManagementTab('omada',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg><span>Omada</span></button>
-        <button class="admin-nav-item" type="button" data-nav-tab="unifi" onclick="openManagementTab('unifi',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16"/><path d="M7 17V9l5-4 5 4v8"/><path d="M9.5 12h5"/></svg><span>UniFi</span></button>
-        <button class="admin-nav-item" type="button" data-nav-tab="square" onclick="openManagementTab('square',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg><span>Square</span></button>
-        <button class="admin-nav-item admin-only-nav" type="button" data-nav-tab="users" onclick="openManagementTab('users',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users & access</span></button>
-        <button class="admin-nav-item admin-only-nav" type="button" data-nav-tab="apikeys" onclick="openManagementTab('apikeys',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15 5 4 4"/></svg><span>API keys</span></button>
-        <button class="admin-nav-item admin-only-nav" type="button" data-nav-tab="audit" onclick="openManagementTab('audit',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg><span>Activity & audit</span></button>
-        <button class="admin-nav-item admin-only-nav" type="button" data-nav-tab="settings" onclick="openManagementTab('settings',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 0 1-4 0v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 0 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 0 1 4 0v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.12.37.34.7.6 1 .3.27.68.42 1.1.4H21a2 2 0 0 1 0 4h-.09a1.7 1.7 0 0 0-1.51.6z"/></svg><span>Settings</span></button>
-      </div>
+      <span id="clock" hidden></span><span id="footTs" hidden></span>
     </aside>
 
     <main class="admin-workspace">
-      <div class="admin-overview" id="adminOverview" aria-labelledby="adminOverviewTitle">
-        <header class="admin-page-heading">
+      <div class="admin-overview" id="adminOverview" aria-labelledby="adminHealthHeadline">
+        <section class="now" id="adminHealthCard" aria-live="polite">
           <div>
-            <div class="admin-page-kicker"><span class="admin-page-live"></span>Live operations workspace</div>
-            <h1 class="admin-page-title" id="adminOverviewTitle" tabindex="-1">Infrastructure overview</h1>
-            <p class="admin-page-description">Health, incidents, maintenance, and the operator actions that matter now—across every monitored service and status page.</p>
+            <h1 id="adminHealthHeadline" tabindex="-1">Checking your services</h1>
+            <p id="adminHealthCopy">The first results arrive in a few seconds.</p>
           </div>
-          <div class="admin-page-actions">
-            <button class="btn" type="button" onclick="triggerRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8.1 8.1 0 1 0 2 5.3"/><polyline points="20 4 20 11 13 11"/></svg>Run checks</button>
-            <button class="btn btn-primary" type="button" onclick="openNewService()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add service</button>
-          </div>
-        </header>
-
-        <section class="admin-health-card" id="adminHealthCard" aria-labelledby="adminHealthHeadline">
-          <div class="admin-health-top">
-            <div>
-              <div class="admin-health-eyebrow">Environment health</div>
-              <h2 class="admin-health-title" id="adminHealthHeadline">Connecting to live service data</h2>
-              <p class="admin-health-copy" id="adminHealthCopy">The operations console will update as soon as the status stream is ready.</p>
-            </div>
-            <div class="admin-health-state"><span class="admin-health-state-dot"></span><span id="adminHealthState">Checking services</span></div>
-          </div>
-          <div class="admin-kpi-grid" aria-label="Infrastructure metrics">
-            <div class="admin-kpi"><div class="admin-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></div><div><div class="admin-kpi-value" id="adminMetricTotal">—</div><div class="admin-kpi-label">Monitored</div></div></div>
-            <div class="admin-kpi"><div class="admin-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div><div><div class="admin-kpi-value" id="adminMetricUp">—</div><div class="admin-kpi-label">Operational</div></div></div>
-            <div class="admin-kpi"><div class="admin-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 2.9 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.9a2 2 0 0 0-3.4 0Z"/></svg></div><div><div class="admin-kpi-value" id="adminMetricIssues">—</div><div class="admin-kpi-label">Needs attention</div></div></div>
-            <div class="admin-kpi"><div class="admin-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><div><div class="admin-kpi-value" id="adminMetricResponse">—</div><div class="admin-kpi-label">Avg response</div></div></div>
-            <div class="admin-kpi"><div class="admin-kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div><div class="admin-kpi-value" id="adminMetricOpenIncidents">—</div><div class="admin-kpi-label">Open incidents</div></div></div>
-          </div>
+          <div class="page-actions" id="adminHealthActions"></div>
         </section>
 
-        <div class="admin-overview-grid">
-          <section class="ops-card">
-            <div class="ops-card-head"><div class="ops-card-title">Needs attention</div><div class="ops-card-meta" id="attentionMeta">Live service exceptions</div></div>
-            <div class="ops-card-body" id="adminAttentionList"><div class="ops-empty">Waiting for service health…</div></div>
+        <section class="panel" aria-labelledby="lanesTitle">
+          <div class="panel-h">
+            <h2 id="lanesTitle">Services over time</h2>
+            <div class="seg" role="group" aria-label="Which services"><button type="button" data-lanes-only="0" aria-pressed="true">All</button><button type="button" data-lanes-only="1" aria-pressed="false">With problems</button></div>
+            <div class="seg" role="group" aria-label="Time range"><button type="button" data-lanes-hours="24" aria-pressed="true">24 hours</button><button type="button" data-lanes-hours="168" aria-pressed="false">7 days</button></div>
+            <button class="btn" id="rfBtn" type="button" onclick="triggerRefresh()">Check all now</button>
+          </div>
+          <div class="lanes" id="adminLanes"><p class="quiet-note">Loading the timeline…</p></div>
+          <div class="key"><span><i class="k-up"></i>Up</span><span><i class="k-slow"></i>Degraded now</span><span><i></i>Problem</span><span><i class="k-plan"></i>Maintenance</span></div>
+        </section>
+
+        <section class="panel" id="adminAttentionPanel" aria-labelledby="attentionTitle" hidden>
+          <div class="panel-h"><h2 id="attentionTitle">Certificates to renew</h2><span class="quiet" id="attentionMeta"></span></div>
+          <div class="ops-card-body" id="adminAttentionList"></div>
+        </section>
+
+        <div class="cols">
+          <section class="panel">
+            <div class="panel-h"><h2>Recent incidents</h2><a href="/admin/incidents">All incidents</a></div>
+            <div class="ops-card-body" id="adminIncidentSummary"><p class="quiet-note">Loading incidents…</p></div>
           </section>
-          <section class="ops-card">
-            <div class="ops-card-head"><div class="ops-card-title">Quick actions</div><div class="ops-card-meta">Operator shortcuts</div></div>
-            <div class="ops-card-body"><div class="quick-action-grid">
-              <button class="quick-action" type="button" onclick="openNewService()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add service</button>
-              <button class="quick-action" type="button" onclick="openNewMaintenance()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="11" x2="21" y2="11"/></svg>Schedule maintenance</button>
-              <button class="quick-action admin-only-action" type="button" onclick="openNewStatusPage()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg>Create status page</button>
-              <button class="quick-action" type="button" onclick="openManagementTab('webhooks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/></svg>Configure alerts</button>
-            </div></div>
+          <section class="panel">
+            <div class="panel-h"><h2>Coming up</h2><a href="/admin/maintenance">Maintenance</a></div>
+            <div class="ops-card-body" id="adminMaintenanceSummary"><p class="quiet-note">Loading maintenance…</p></div>
           </section>
         </div>
 
-        <div class="admin-overview-grid">
-          <section class="ops-card">
-            <div class="ops-card-head"><div class="ops-card-title">Incident activity</div><button class="btn" type="button" onclick="showAdminIncidents()">View incidents</button></div>
-            <div class="ops-card-body" id="adminIncidentSummary"><div class="ops-empty">Loading incident activity…</div></div>
-          </section>
-          <section class="ops-card">
-            <div class="ops-card-head"><div class="ops-card-title">Maintenance schedule</div><button class="btn" type="button" onclick="showAdminMaintenance()">View calendar</button></div>
-            <div class="ops-card-body" id="adminMaintenanceSummary"><div class="ops-empty">Loading maintenance…</div></div>
-          </section>
-        </div>
-
-        <section class="ops-card admin-resources" id="statusResourceCenter">
-          <div class="ops-card-head admin-resources-intro"><div><div class="ops-card-title">Operational resources</div><div class="ops-card-meta">Direct paths to public status, reporting, integrations, and troubleshooting.</div></div></div>
-          <div class="admin-resource-grid" id="adminResourceGrid">
-            <a class="admin-resource" href="<%- APP_HOME_URL %>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span><span class="admin-resource-title">Public status</span><span class="admin-resource-desc">Open the customer-facing master view</span></span></a>
-            <button class="admin-resource" type="button" onclick="openManagementTab('groups')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg><span><span class="admin-resource-title">Status pages</span><span class="admin-resource-desc">Branding, domains, service visibility</span></span></button>
-            <button class="admin-resource admin-only-action" type="button" onclick="openLogs()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/></svg><span><span class="admin-resource-title">Live check logs</span><span class="admin-resource-desc">Troubleshoot polling and state changes</span></span></button>
-            <button class="admin-resource admin-only-action" type="button" onclick="exportServers()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span><span class="admin-resource-title">Export configuration</span><span class="admin-resource-desc">Download a portable server inventory</span></span></button>
-            <button class="admin-resource admin-only-action" type="button" onclick="openManagementTab('apikeys')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/></svg><span><span class="admin-resource-title">API access</span><span class="admin-resource-desc">Keys for external monitoring workflows</span></span></button>
-            <a class="admin-resource" href="https://github.com/X4Applegate/status-server#readme" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span><span class="admin-resource-title">Operator guide</span><span class="admin-resource-desc">Setup, badges, checks, and integrations</span></span></a>
-          </div>
-        </section>
+        <nav class="foot-links" id="adminResourceGrid" aria-label="More">
+          <a href="<%- APP_HOME_URL %>">All services view</a>
+          <a href="https://github.com/X4Applegate/status-server#readme" target="_blank" rel="noopener">Guide</a>
+        </nav>
       </div>
 
       <section class="admin-service-workspace" id="adminServiceWorkspace" hidden aria-labelledby="adminServiceWorkspaceTitle">
-        <div class="admin-service-toolbar">
-          <div class="admin-service-toolbar-copy">
-            <div class="admin-service-toolbar-title" id="adminServiceWorkspaceTitle" tabindex="-1">Service observability</div>
-            <div class="admin-service-toolbar-subtitle">Availability, checks, heartbeat, response time, and incident history.</div>
+        <header class="page-head list-only">
+          <div><h1 id="adminServiceWorkspaceTitle" tabindex="-1">Services</h1><p id="serviceListSummary">Everything you monitor.</p></div>
+          <div class="page-actions">
+            <button class="btn map-toggle-btn" id="adminMapBtn" type="button" onclick="toggleAdminMap()" style="display:none">Map</button>
+            <button class="btn admin-full-action" type="button" onclick="triggerImport()">Import</button>
+            <button class="btn admin-full-action" type="button" onclick="exportServers()">Export</button>
+            <a class="btn btn-primary" href="/admin/services/new">Add service</a>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <button class="btn" type="button" onclick="showAdminOverview()">Back to overview</button>
-            <button class="btn btn-primary" type="button" onclick="openNewService()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add service</button>
+        </header>
+        <div class="list-only" id="serviceListPage">
+          <div class="filters">
+            <label class="enterprise-visually-hidden" for="serviceSearch">Search services</label>
+            <input type="search" id="serviceSearch" placeholder="Search by name, address or tag" autocomplete="off">
+            <div class="seg" role="group" aria-label="Status"><button type="button" data-service-state="" aria-pressed="true">All</button><button type="button" data-service-state="problem" aria-pressed="false">Problems</button><button type="button" data-service-state="paused" aria-pressed="false">Paused</button></div>
+            <label class="enterprise-visually-hidden" for="servicePageFilter">Status page</label>
+            <select id="servicePageFilter"><option value="">Every status page</option></select>
           </div>
+          <div id="serviceTagSlot"></div>
+          <div id="serviceBulkSlot"></div>
+          <div class="panel" id="serviceTable" role="region" aria-label="Services"><p class="quiet-note">Loading services…</p></div>
         </div>
+        <a class="crumb detail-only" href="/admin/services">← Services</a>
         <div class="admin-service-layout" id="adminServiceLayout">
           <aside class="service-directory" id="serviceDirectory" aria-labelledby="serviceDirectoryTitle">
             <div class="service-directory-header">
@@ -1672,17 +1646,11 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
       </section>
 
       <section class="admin-record-workspace" id="adminIncidentWorkspace" hidden aria-labelledby="adminIncidentWorkspaceTitle">
-        <div class="admin-service-toolbar">
-          <div class="admin-service-toolbar-copy">
-            <div class="admin-service-toolbar-title" id="adminIncidentWorkspaceTitle" tabindex="-1">Incident operations</div>
-            <div class="admin-service-toolbar-subtitle">Review incident history, customer visibility, impact, and operator updates.</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <button class="btn" type="button" onclick="showAdminOverview()">Back to overview</button>
-            <button class="btn btn-danger" type="button" id="resolveAllBtn" onclick="resolveAllIncidents()">Resolve all</button>
-            <button class="btn btn-primary" type="button" onclick="openNewIncidentModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>New incident</button>
-          </div>
-        </div>
+        <header class="page-head list-only">
+          <div><h1 id="adminIncidentWorkspaceTitle" tabindex="-1">Incidents</h1><p>Opened when checks fail, and closed when the service recovers.</p></div>
+          <div class="page-actions"><button class="btn btn-danger admin-full-action" type="button" id="resolveAllBtn" onclick="resolveAllIncidents()" hidden>Resolve all</button><button class="btn btn-primary admin-full-action" type="button" onclick="openNewIncidentModal()">New incident</button></div>
+        </header>
+        <a class="crumb detail-only" href="/admin/incidents">← Incidents</a>
         <div class="admin-record-layout" id="adminIncidentLayout">
           <aside class="record-directory" aria-labelledby="incidentDirectoryTitle">
             <div class="record-directory-head"><div class="record-directory-title" id="incidentDirectoryTitle">Incidents</div><div class="record-directory-subtitle" id="incidentDirectoryCount" aria-live="polite">Loading incident history…</div></div>
@@ -1704,13 +1672,11 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
       </section>
 
       <section class="admin-record-workspace" id="adminMaintenanceWorkspace" hidden aria-labelledby="adminMaintenanceWorkspaceTitle">
-        <div class="admin-service-toolbar">
-          <div class="admin-service-toolbar-copy">
-            <div class="admin-service-toolbar-title" id="adminMaintenanceWorkspaceTitle" tabindex="-1">Maintenance calendar</div>
-            <div class="admin-service-toolbar-subtitle">Scheduled downtime and alert-suppression windows for every accessible service.</div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn" type="button" onclick="showAdminOverview()">Back to overview</button><button class="btn btn-primary" type="button" onclick="openNewMaintenance()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Schedule window</button></div>
-        </div>
+        <header class="page-head list-only">
+          <div><h1 id="adminMaintenanceWorkspaceTitle" tabindex="-1">Maintenance</h1><p>Planned work. Status alerts stay quiet while it runs.</p></div>
+          <div class="page-actions"><a class="btn btn-primary" href="/admin/maintenance/new">Schedule maintenance</a></div>
+        </header>
+        <a class="crumb detail-only" href="/admin/maintenance">← Maintenance</a>
         <div class="admin-record-layout" id="adminMaintenanceLayout">
           <aside class="record-directory" aria-labelledby="maintenanceDirectoryTitle">
             <div class="record-directory-head"><div class="record-directory-title" id="maintenanceDirectoryTitle">Maintenance windows</div><div class="record-directory-subtitle" id="maintenanceDirectoryCount" aria-live="polite">Loading schedule…</div></div>
@@ -1733,15 +1699,15 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
       </section>
 
       <section class="admin-management-workspace" id="adminManagementWorkspace" hidden aria-labelledby="adminManagementWorkspaceTitle">
-        <div class="admin-service-toolbar">
-          <div class="admin-service-toolbar-copy">
-            <div class="admin-service-toolbar-title" id="adminManagementWorkspaceTitle" tabindex="-1">Management</div>
-            <div class="admin-service-toolbar-subtitle" id="adminManagementWorkspaceSubtitle">Browse and manage configuration without leaving the admin page.</div>
-          </div>
-          <button class="btn" type="button" onclick="showAdminOverview()">Back to overview</button>
-        </div>
+        <header class="page-head list-only">
+          <div><h1 id="adminManagementWorkspaceTitle" tabindex="-1">Management</h1><p id="adminManagementWorkspaceSubtitle"></p></div>
+          <div class="page-actions" id="managementActions"><button class="btn btn-primary" id="addBtn" type="button"><span id="addBtnLabel">Add</span></button><button class="btn" id="logMenuBtn" type="button" onclick="openLogs()" style="display:none">Live checks<span class="log-badge" id="logBadge">0</span></button></div>
+        </header>
+        <a class="crumb detail-only" id="managementCrumb" href="/admin">← Back</a>
         <div id="adminManagementPanelHost"></div>
       </section>
+
+      <section class="admin-editor" id="adminEditorHost" hidden></section>
     </main>
 
   </div>
@@ -1752,10 +1718,9 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
     <div id="adminMapUnmapped" class="admin-map-unmapped" style="display:none"></div>
   </div>
 
-  <div class="page-footer">
+  <div class="page-footer" hidden>
     <span>Applegate Monitor — self-hosted</span>
     <a href="https://github.com/X4Applegate/status-server" target="_blank" rel="noopener" style="color:var(--text-2);text-decoration:none;display:inline-flex;align-items:center;gap:5px" onmouseover="this.style.color='var(--blue)'" onmouseout="this.style.color='var(--text-2)'"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.929.43.372.823 1.102.823 2.222 0 1.606-.015 2.896-.015 3.286 0 .315.216.694.825.576C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12z"/></svg>GitHub</a>
-    <span id="footTs"></span>
   </div>
 </div>
 
@@ -1816,16 +1781,17 @@ let currentAdminWorkspace = "overview";
 let managementLoadGeneration = 0;
 
 const MANAGEMENT_TABS = {
-  groups:   { title:"Status pages", subtitle:"Branding, domains, public access, and the services visible on each page.", directory:"Status pages", search:"Search status pages…", adminOnly:false },
-  banners:  { title:"Announcements", subtitle:"Customer-facing notices, targeting, schedules, and visibility.", directory:"Announcements", search:"Search announcements…", adminOnly:true },
-  webhooks: { title:"Alert channels", subtitle:"Destinations, event triggers, delivery formats, and status-page scope.", directory:"Alert channels", search:"Search alert channels…", adminOnly:false },
-  omada:    { title:"Omada controllers", subtitle:"Controller access, health, sites, devices, and service onboarding.", directory:"Omada controllers", search:"Search Omada controllers…", adminOnly:false },
-  unifi:    { title:"UniFi controllers", subtitle:"Controller access, health, sites, devices, and service onboarding.", directory:"UniFi controllers", search:"Search UniFi controllers…", adminOnly:false },
-  square:   { title:"Square accounts", subtitle:"Monitored Square environments and their status-page access scope.", directory:"Square accounts", search:"Search Square accounts…", adminOnly:false },
-  users:    { title:"Users & access", subtitle:"Roles, operator identity, and allowed status pages.", directory:"Users", search:"Search users…", adminOnly:true },
-  apikeys:  { title:"API keys", subtitle:"Machine access, scopes, usage, and integration guidance.", directory:"API keys", search:"Search API keys…", adminOnly:true },
-  audit:    { title:"Activity & audit", subtitle:"Authentication and configuration events across the platform.", directory:"Activity", search:"Search activity…", adminOnly:true },
-  settings: { title:"Platform settings", subtitle:"Email, authentication, maps, reports, and data controls.", directory:"Settings", search:"Search settings…", adminOnly:true },
+  groups:   { title:"Status pages", subtitle:"What your visitors see. Each page has its own address, logo and list of services.", directory:"Status pages", search:"Search status pages…", adminOnly:false },
+  banners:  { title:"Announcements", subtitle:"A short message at the top of your status pages.", directory:"Announcements", search:"Search announcements…", adminOnly:true },
+  webhooks: { title:"Alert channels", subtitle:"Where alerts go when something breaks and when it recovers.", directory:"Alert channels", search:"Search alert channels…", adminOnly:false },
+  omada:    { title:"Omada controllers", subtitle:"Controllers that gateway and device checks read from.", directory:"Omada controllers", search:"Search Omada controllers…", adminOnly:false },
+  unifi:    { title:"UniFi controllers", subtitle:"Controllers that gateway and device checks read from.", directory:"UniFi controllers", search:"Search UniFi controllers…", adminOnly:false },
+  square:   { title:"Square accounts", subtitle:"Square accounts that payment checks read from.", directory:"Square accounts", search:"Search Square accounts…", adminOnly:false },
+  users:    { title:"People", subtitle:"Who can sign in, and which status pages they can see.", directory:"Users", search:"Search users…", adminOnly:true },
+  apikeys:  { title:"API keys", subtitle:"Let other programs read or update service status.", directory:"API keys", search:"Search API keys…", adminOnly:true },
+  audit:    { title:"Activity", subtitle:"Sign-ins and changes, newest first.", directory:"Activity", search:"Search activity…", adminOnly:true },
+  settings: { title:"Settings", subtitle:"", directory:"Settings", search:"Search settings…", adminOnly:true },
+  sla:      { title:"Uptime targets", subtitle:"Which services meet the uptime goal you set for them.", directory:"Uptime targets", search:"", adminOnly:true },
 };
 
 function ensureManagementWorkspaceDocked(){
@@ -2018,17 +1984,7 @@ function adminFormatDate(value){
 function renderAdminOverview(servers = liveServers){
   const list = Array.isArray(servers) ? servers : [];
   const up = list.filter(server => server.overall === "up").length;
-  const down = list.filter(server => server.overall === "down").length;
-  const degraded = list.filter(server => server.overall === "degraded").length;
   const pending = list.filter(server => !server.overall || server.overall === "pending").length;
-  const responseSamples = list.flatMap(server => (server.checks || [])
-    .map(check => check.response_ms)
-    .filter(value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0)
-    .map(Number));
-  const averageResponse = responseSamples.length
-    ? Math.round(responseSamples.reduce((sum, value) => sum + value, 0) / responseSamples.length)
-    : null;
-
   const attention = [];
   list.forEach(server => {
     if (server.maintenance) return;
@@ -2041,65 +1997,88 @@ function renderAdminOverview(servers = liveServers){
     if (cert) attention.push({ server, status:"certificate", detail:`TLS certificate expires in ${Number(cert.days_left)} day${Number(cert.days_left) === 1 ? "" : "s"}` });
   });
   attention.sort((a,b) => ({down:0,degraded:1,certificate:2,pending:3}[a.status] ?? 4) - ({down:0,degraded:1,certificate:2,pending:3}[b.status] ?? 4));
-  const issueCount = attention.length;
 
   const healthCard = document.getElementById("adminHealthCard");
   const headline = document.getElementById("adminHealthHeadline");
   const copy = document.getElementById("adminHealthCopy");
-  const state = document.getElementById("adminHealthState");
-  if (healthCard) healthCard.className = `admin-health-card${down ? " has-outage" : issueCount ? " has-issues" : ""}`;
-  if (headline) headline.textContent = !list.length ? "No monitored services yet" : down ? `${down} service${down === 1 ? "" : "s"} currently offline` : degraded ? `${degraded} service${degraded === 1 ? "" : "s"} running degraded` : pending ? `${pending} service${pending === 1 ? " is" : "s are"} awaiting a check` : issueCount ? `${issueCount} certificate${issueCount === 1 ? " needs" : "s need"} attention` : "All monitored services are operational";
-  if (copy) copy.textContent = !list.length ? "Add your first service to begin monitoring availability, latency, and certificates." : issueCount ? `${up} of ${list.length} services are operational. Review the attention queue below for the fastest path to resolution.` : `Every monitored service and certificate is currently healthy. Live checks continue in the background.`;
-  if (state) state.textContent = down ? "Active outage" : degraded ? "Degraded performance" : pending ? "Checks in progress" : issueCount ? "Action recommended" : list.length ? "Fully operational" : "Setup required";
+  const downList = list.filter(server => server.overall === "down" && !server.maintenance && server.enabled !== false);
+  const slowList = list.filter(server => server.overall === "degraded" && !server.maintenance && server.enabled !== false);
+  const openFor = server => {
+    const incident = (overviewIncidents || []).find(item => !item.ended_at && String(item.server_id) === String(server.id));
+    return incident ? { incident, text:coarseDuration((Date.now() - new Date(incident.started_at)) / 1000) } : null;
+  };
+  const first = downList[0] || slowList[0];
+  const firstOpen = first ? openFor(first) : null;
+  if (healthCard) healthCard.className = `now${downList.length ? " down" : slowList.length ? " slow" : list.length ? "" : " idle"}`;
+  if (headline) headline.textContent = !list.length ? "No services yet"
+    : downList.length === 1 ? `${downList[0].name} is down`
+    : downList.length ? `${downList.length} services are down`
+    : slowList.length === 1 ? `${slowList[0].name} is degraded`
+    : slowList.length ? `${slowList.length} services are degraded`
+    : pending === list.length ? "Checking your services" : "Everything is up";
+  if (copy) {
+    const parts = [];
+    if (downList.length > 1) parts.push(`${downList.slice(0, 4).map(server => server.name).join(", ")}${downList.length > 4 ? ` and ${downList.length - 4} more` : ""}.`);
+    else if (firstOpen) parts.push(`${downList.length ? "Down" : "Degraded"} for ${firstOpen.text}${firstOpen.incident.cause ? ` (${firstOpen.incident.cause})` : ""}.`);
+    if (downList.length && slowList.length) parts.push(slowList.length === 1 ? `${slowList[0].name} is degraded.` : `${slowList.length} more are degraded.`);
+    parts.push(!list.length ? "Add your first service to start monitoring." : `${up} of ${list.length} services are up.`);
+    copy.textContent = parts.join(" ");
+  }
+  const actions = document.getElementById("adminHealthActions");
+  if (actions) actions.innerHTML = !list.length ? `<a class="btn btn-primary" href="/admin/services/new">Add service</a>`
+    : firstOpen ? `<a class="btn" href="/admin/services/${encodeURIComponent(first.id)}">View service</a><a class="btn btn-primary" href="/admin/incidents/${encodeURIComponent(firstOpen.incident.id)}">Open incident</a>`
+    : first ? `<a class="btn btn-primary" href="/admin/services/${encodeURIComponent(first.id)}">View service</a>` : "";
 
   const setText = (id, value) => { const element = document.getElementById(id); if (element) element.textContent = value; };
-  setText("adminMetricTotal", list.length);
-  setText("adminMetricUp", up);
-  setText("adminMetricIssues", issueCount);
-  setText("adminMetricResponse", averageResponse === null ? "—" : `${averageResponse}ms`);
-  const openIncCount = (adminIncidents || []).filter(i => !i.ended_at).length;
-  setText("adminMetricOpenIncidents", openIncCount);
-  setText("navServiceCount", list.length);
-  setText("navIssueCount", issueCount);
-
-  setText("attentionMeta", `${attention.length} item${attention.length === 1 ? "" : "s"}`);
+  const certificates = attention.filter(item => item.status === "certificate");
+  setText("attentionMeta", `${certificates.length} service${certificates.length === 1 ? "" : "s"}`);
+  const attentionPanel = document.getElementById("adminAttentionPanel");
+  if (attentionPanel) attentionPanel.hidden = !certificates.length;
   const attentionHost = document.getElementById("adminAttentionList");
   if (attentionHost) {
-    attentionHost.innerHTML = attention.length ? attention.slice(0,8).map(item => {
-      const label = item.status === "down" ? "Offline" : item.status === "degraded" ? "Degraded" : item.status === "certificate" ? "Certificate" : "Pending";
-      return `<button class="attention-item" type="button" data-service-id="${_escHtml(item.server.id)}" onclick="openServiceEditor(this.dataset.serviceId)"><span class="attention-dot ${item.status}"></span><span><span class="attention-name">${_escHtml(item.server.name)}</span><span class="attention-detail">${_escHtml(item.detail)}</span></span><span class="attention-state">${label}</span></button>`;
-    }).join("") : `<div class="ops-empty"><span class="ops-empty-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span><strong style="color:var(--text-hi)">Nothing needs attention</strong><span>All current checks and certificates are in a healthy state.</span></div>`;
+    attentionHost.innerHTML = certificates.slice(0,8).map(item => `<a class="ops-list-row" href="/admin/services/${encodeURIComponent(item.server.id)}"><span class="ops-list-copy"><span class="ops-list-title">${_escHtml(item.server.name)}</span><span class="ops-list-meta">${_escHtml(item.detail)}</span></span></a>`).join("");
   }
 
   renderAdminOverviewActivity();
 }
 
+function coarseDuration(seconds){
+  const minutes = Math.round((Number(seconds) || 0) / 60);
+  if (minutes < 1) return "less than a minute";
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 2880) return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
+  return `${Math.round(minutes / 1440)} days`;
+}
+function setNavIncidentCount(count){
+  const badge = document.getElementById("navIncidentCount");
+  if (!badge) return;
+  badge.textContent = count;
+  badge.hidden = !count;
+  badge.setAttribute("aria-label", `${count} open`);
+}
+
 function renderAdminOverviewActivity(){
   const incidentHost = document.getElementById("adminIncidentSummary");
   if (!Array.isArray(overviewIncidents)) {
-    if (incidentHost) incidentHost.innerHTML = `<div class="ops-empty"><strong style="color:var(--text-hi)">Incident data unavailable</strong><span>The console could not verify incident activity. Try again shortly.</span></div>`;
-    setTextIfPresent("navIncidentCount", "!");
+    if (incidentHost) incidentHost.innerHTML = `<p class="quiet-note">Incidents could not be loaded. Trying again in a minute.</p>`;
   } else {
-    const open = overviewIncidents.filter(incident => !incident.ended_at).slice(0,4);
-    if (incidentHost) incidentHost.innerHTML = open.length ? open.map(incident => `<button class="ops-list-row" type="button" data-incident-id="${_escHtml(incident.id)}" onclick="showAdminIncidents(this.dataset.incidentId)"><span class="ops-list-icon" style="color:var(--red)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 2.9 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.9a2 2 0 0 0-3.4 0Z"/></svg></span><span class="ops-list-copy"><span class="ops-list-title">${_escHtml(incident.title || `${incident.server_name} incident`)}</span><span class="ops-list-meta">${_escHtml(incident.server_name || "Service")} · ${_escHtml(incident.status || "investigating")} · ${adminFormatDate(incident.started_at)}</span></span></button>`).join("") : `<div class="ops-empty"><span class="ops-empty-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></span><strong style="color:var(--text-hi)">No active incidents</strong><span>Customer communications are clear.</span></div>`;
-    setTextIfPresent("navIncidentCount", open.length);
+    const ordered = [...overviewIncidents.filter(incident => !incident.ended_at), ...overviewIncidents.filter(incident => incident.ended_at)].slice(0, 5);
+    if (incidentHost) incidentHost.innerHTML = ordered.length ? ordered.map(incident => `<a class="ops-list-row" href="/admin/incidents/${encodeURIComponent(incident.id)}"><span class="ops-list-copy"><span class="ops-list-title">${_escHtml(incident.title || incident.server_name || "Service")}</span><span class="ops-list-meta">${_escHtml(incident.cause || incident.status || "")}</span></span><span class="ops-list-when">${incident.ended_at ? `${adminFormatDate(incident.started_at)}<br>lasted ${_escHtml(coarseDuration(incident.duration_s))}` : `<span class="chip down">Open ${_escHtml(coarseDuration((Date.now() - new Date(incident.started_at)) / 1000))}</span>`}</span></a>`).join("") : `<p class="quiet-note">No incidents recorded.</p>`;
+    setNavIncidentCount(overviewIncidents.filter(incident => !incident.ended_at).length);
   }
 
   const now = Date.now();
   const maintenanceHost = document.getElementById("adminMaintenanceSummary");
   if (!Array.isArray(overviewMaintenance)) {
-    if (maintenanceHost) maintenanceHost.innerHTML = `<div class="ops-empty"><strong style="color:var(--text-hi)">Maintenance data unavailable</strong><span>The console could not verify the schedule. Try again shortly.</span></div>`;
-    setTextIfPresent("navMaintenanceCount", "!");
+    if (maintenanceHost) maintenanceHost.innerHTML = `<p class="quiet-note">The schedule could not be loaded. Trying again in a minute.</p>`;
     return;
   }
-  const activeSchedule = groupMaintenanceWindows(overviewMaintenance).filter(window => new Date(window.end_time).getTime() > now).sort((a,b) => new Date(a.start_time) - new Date(b.start_time));
-  setTextIfPresent("navMaintenanceCount", activeSchedule.length);
-  const schedule = activeSchedule.slice(0,4);
+  const schedule = groupMaintenanceWindows(overviewMaintenance).filter(window => new Date(window.end_time).getTime() > now).sort((a,b) => new Date(a.start_time) - new Date(b.start_time)).slice(0,4);
   if (maintenanceHost) maintenanceHost.innerHTML = schedule.length ? schedule.map(window => {
     const active = new Date(window.start_time).getTime() <= now;
-    const affected = window.serviceNames.length === 1 ? window.serviceNames[0] : `${window.serviceNames.length || 1} affected services`;
-    return `<button class="ops-list-row" type="button" data-maintenance-id="${_escHtml(window.id)}" onclick="showAdminMaintenance(this.dataset.maintenanceId)"><span class="ops-list-icon" style="color:var(--orange)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="11" x2="21" y2="11"/></svg></span><span class="ops-list-copy"><span class="ops-list-title">${_escHtml(window.title)}</span><span class="ops-list-meta">${active ? "In progress" : adminFormatDate(window.start_time)} · ${_escHtml(affected)}</span></span></button>`;
-  }).join("") : `<div class="ops-empty"><span class="ops-empty-icon" style="color:var(--text-2);background:var(--surface2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="11" x2="21" y2="11"/></svg></span><strong style="color:var(--text-hi)">No upcoming maintenance</strong><span>The operations calendar is clear.</span></div>`;
+    const affected = window.serviceNames.length === 1 ? window.serviceNames[0] : `${window.serviceNames.length || 1} services`;
+    return `<a class="ops-list-row" href="/admin/maintenance/${encodeURIComponent(window.id)}"><span class="ops-list-copy"><span class="ops-list-title">${_escHtml(window.title)}</span><span class="ops-list-meta">${_escHtml(affected)}</span></span><span class="ops-list-when">${active ? `<span class="chip plan">In progress</span>` : adminFormatDate(window.start_time)}</span></a>`;
+  }).join("") : `<p class="quiet-note">Nothing scheduled.</p>`;
 }
 
 function setTextIfPresent(id, value){
@@ -2129,7 +2108,7 @@ function fmtDur(secs){
   return `${Math.floor(secs/3600)}h ${Math.floor((secs%3600)/60)}m`;
 }
 function fmtTime(ts){
-  return new Date(ts).toLocaleString("en-US",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false});
+  return new Date(ts).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 }
 function fmtTimeFull(ts){
   return new Date(ts).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true});
@@ -2228,19 +2207,9 @@ function sessionCacheFingerprint(session){
       // Populate the topbar dashboard quick-nav with the user's accessible dashboards
       renderTopbarDashboards();
       hydrateAdminOverview();
-      // If the page was opened with ?edit=<server_id>, auto-open the admin drawer + server form.
-      // This powers the inline Edit buttons on the status page sidebar.
-      const editId   = new URLSearchParams(window.location.search).get("edit");
-      const newGroup = new URLSearchParams(window.location.search).get("newGroup");
       const welcome  = new URLSearchParams(window.location.search).get("welcome");
-      if (welcome) {
-        setTimeout(() => { showAdminWelcome(); openAdmin(); }, 0);
-        history.replaceState(null, "", "/admin");
-      } else if (editId) {
-        setTimeout(() => autoOpenServerEdit(editId), 0);
-      } else if (newGroup) {
-        setTimeout(() => autoOpenNewGroup(), 0);
-      }
+      if (welcome) setTimeout(showAdminWelcome, 0);
+      window.AdminPages?.start();
       // Version update check (admin only — non-blocking)
       if (isAdmin()) {
         fetch("/api/version").then(r => r.json()).then(v => {
@@ -2278,6 +2247,7 @@ function sessionCacheFingerprint(session){
 // Users, Settings, Audit, and API Keys stay admin-only.
 function applyRoleVisibility(){
   document.body.classList.toggle("admin-role", isManager());
+  document.body.classList.toggle("full-admin", isAdmin());
   if (isAdmin()) return;  // admins see everything; nothing to hide
   // Both viewers and managers hide these tabs
   ["tabUsers", "tabSettings", "tabAudit", "tabApiKeys"].forEach(id => {
@@ -2329,15 +2299,15 @@ function toggleDashMenu(e){
   btn.classList.toggle("open", !isOpen);
   btn.setAttribute("aria-expanded", String(!isOpen));
 }
+function setNavOpen(open){
+  document.body.classList.toggle("nav-open", open);
+  const btn = document.getElementById("topbarHamburger");
+  btn?.setAttribute("aria-expanded", String(open));
+  btn?.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
 function toggleTopbarMenu(e){
   e.stopPropagation();
-  const right = document.getElementById("topbarRight");
-  const btn   = document.getElementById("topbarHamburger");
-  const isOpen = right.classList.contains("menu-open");
-  right.classList.toggle("menu-open", !isOpen);
-  btn.classList.toggle("open", !isOpen);
-  btn.setAttribute("aria-expanded", String(!isOpen));
-  btn.setAttribute("aria-label", !isOpen ? "Close menu" : "Open menu");
+  setNavOpen(!document.body.classList.contains("nav-open"));
 }
 document.addEventListener("click", (e) => {
   // Close dashboards dropdown
@@ -2345,15 +2315,6 @@ document.addEventListener("click", (e) => {
   const dbtn  = document.getElementById("topbarDashBtn");
   if (popup) popup.classList.remove("open");
   if (dbtn)  { dbtn.classList.remove("open"); dbtn.setAttribute("aria-expanded", "false"); }
-  // Close hamburger menu when clicking outside it
-  const right = document.getElementById("topbarRight");
-  const hbtn  = document.getElementById("topbarHamburger");
-  if (right && hbtn && !right.contains(e.target) && !hbtn.contains(e.target)) {
-    right.classList.remove("menu-open");
-    hbtn.classList.remove("open");
-    hbtn.setAttribute("aria-expanded", "false");
-    hbtn.setAttribute("aria-label", "Open menu");
-  }
 });
 
 document.addEventListener("keydown", event => {
@@ -2364,21 +2325,18 @@ document.addEventListener("keydown", event => {
     else openSpotlight();
     return;
   }
-  const activeLayer = document.querySelector(".confirm-overlay.open,.modal-overlay.open,.drawer.open");
+  const activeLayer = document.querySelector(".confirm-overlay.open,.modal-overlay.open,#logDrawer.open");
   if (event.key === "Escape") {
     if (document.getElementById("spotlightOverlay")?.classList.contains("open")) { closeSpotlight(); event.preventDefault(); return; }
     if (document.getElementById("confirmDlg")?.classList.contains("open")) closeConfirm();
     else if (document.getElementById("profileModal")?.classList.contains("open")) closeProfile();
     else if (document.getElementById("changePwdModal")?.classList.contains("open")) closeChangePassword();
-    else if (activeDrawer === "adminDrawer") closeAdmin();
-    else if (activeDrawer) closeDrawer(activeDrawer);
+    else if (activeDrawer && activeDrawer !== "adminDrawer") closeDrawer(activeDrawer);
     else {
       document.getElementById("topbarDashPopup")?.classList.remove("open");
       document.getElementById("topbarDashBtn")?.classList.remove("open");
       document.getElementById("topbarDashBtn")?.setAttribute("aria-expanded", "false");
-      document.getElementById("topbarRight")?.classList.remove("menu-open");
-      document.getElementById("topbarHamburger")?.classList.remove("open");
-      document.getElementById("topbarHamburger")?.setAttribute("aria-expanded", "false");
+      setNavOpen(false);
     }
     event.preventDefault();
     return;
@@ -2611,6 +2569,7 @@ function openDrawer(id){
   if (!drawer) return;
   drawer.classList.add("open");
   drawer.setAttribute("aria-hidden", "false");
+  if (id === "adminDrawer") return;
   document.getElementById("sharedOverlay").classList.add("open");
   document.getElementById("sharedOverlay").setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
@@ -2706,6 +2665,11 @@ function renderLogs(){
   if (autoScroll) body.scrollTop = 0;
 }
 
+// True only on a single service's own page, the one place its history is shown.
+function isServicePageOpen(){
+  return document.body.dataset.page === "services" && document.body.dataset.level === "detail";
+}
+
 // ── Status stream + sidebar/stats ────────────────────────────────────────────
 function renderServers(servers){
   servers = reconcileLiveMaintenanceFlags(servers, overviewMaintenance);
@@ -2733,6 +2697,7 @@ function renderServers(servers){
     : false;
   if (!selectedStillAvailable && servers.length > 0) {
     selectedServerId = null;
+    if (!isServicePageOpen()) return;
     const cachedSelected = cacheGet("selected-id");
     const cachedServer = cachedSelected && servers.find(s => String(s.id) === String(cachedSelected));
     const initialId = cachedServer ? cachedServer.id : servers[0].id;
@@ -2751,14 +2716,10 @@ function renderServers(servers){
   if (selectedServerId) {
     const s = servers.find(x => String(x.id) === String(selectedServerId));
     if (s) {
-      const big = document.querySelector("#mainArea .status-big");
-      if (big) {
-        big.className = `status-big ${s.overall||"pending"}`;
-        const lbl = big.querySelector(".status-big-label");
-        if (lbl) lbl.textContent = s.overall==="up"?"Online":s.overall==="down"?"Offline":s.overall==="degraded"?"Degraded":"Pending";
-        const tm = big.querySelector(".status-big-time");
-        if (tm) tm.textContent = s.lastChecked ? `Last checked ${new Date(s.lastChecked).toLocaleTimeString()}` : "Not yet checked";
-      }
+      const state = document.getElementById("serviceState");
+      if (state) state.innerHTML = serviceStateMarkup(s);
+      const checked = document.getElementById("serviceChecked");
+      if (checked && s.lastChecked) checked.textContent = `Checked ${new Date(s.lastChecked).toLocaleTimeString()}`;
     }
   }
 }
@@ -2771,7 +2732,7 @@ function buildTagFilterBar() {
   const allTags = [...new Set((adminServers || []).flatMap(s => s.tags || []))].sort();
   if (!allTags.length) { bar.innerHTML = ""; return; }
   bar.innerHTML = allTags.map(t =>
-    `<button class="tag-pill${_activeTagFilter === t ? " active" : ""}" type="button" onclick="filterTagToggle(${JSON.stringify(t)})">${_escHtml(t)}</button>`
+    `<button class="tag-pill${_activeTagFilter === t ? " active" : ""}" type="button" data-tag="${_escHtml(t)}" onclick="filterTagToggle(this.dataset.tag)">${_escHtml(t)}</button>`
   ).join("");
 }
 function filterTagToggle(tag) {
@@ -2893,20 +2854,31 @@ async function selectServer(id){
   cacheSet("detail-" + currentServer.id, { uptime, heartbeat, incidents, responseSeries });
 }
 
-function renderDetailSkeleton(s){
-  document.getElementById("mainArea").innerHTML = `
-    <div class="detail-header">
+function serviceStateMarkup(s){
+  if (s.enabled === false || s.enabled === 0) return `<span class="st paused"><i></i>Paused</span>`;
+  if (s.maintenance) return `<span class="st plan"><i></i>Maintenance</span>`;
+  const [cls, label] = { up:["", "Up"], down:["down", "Down"], degraded:["slow", "Degraded"] }[s.overall] || ["paused", "Waiting for a check"];
+  return `<span class="st ${cls}"><i></i>${label}</span>`;
+}
+function serviceDetailHead(s){
+  const id = _escHtml(s.id);
+  const checked = s.lastChecked ? `Checked ${new Date(s.lastChecked).toLocaleTimeString()}` : "Not checked yet";
+  const tags = (s.tags || []).map(t => `<span class="chip">${_escHtml(t)}</span>`).join("");
+  return `<header class="page-head service-head">
       <div>
-        <div class="detail-name">${_escHtml(s.name)}</div>
-        <div class="detail-host">${_escHtml(s.host)}</div>
+        <h1 id="serviceTitle" tabindex="-1">${_escHtml(s.name)}</h1>
+        <p class="service-sub"><span id="serviceState">${serviceStateMarkup(s)}</span><span>${_escHtml(s.host)}</span><span id="serviceChecked">${checked}</span>${tags}</p>
+        ${s.description ? `<p>${_escHtml(s.description)}</p>` : ""}
       </div>
-    </div>
-    <div class="uptime-row">
-      ${["24h","7d","30d"].map(l=>`<div class="uptime-card"><div class="uptime-label">${l}</div><div class="dv-skeleton" style="height:32px;width:80px;margin:0 auto"></div></div>`).join("")}
-    </div>
-    <div class="dv-section"><div class="dv-section-head"><div class="dv-section-title">Heartbeat</div></div><div class="dv-section-body"><div class="dv-skeleton" style="height:28px"></div></div></div>
-    <div class="dv-section"><div class="dv-section-head"><div class="dv-section-title">Response Time</div></div><div class="dv-section-body"><div class="dv-skeleton" style="height:120px"></div></div></div>
-  `;
+      <div class="page-actions">
+        <button class="btn" type="button" onclick="triggerRefresh()">Check now</button>
+        <button class="btn btn-primary" type="button" data-service-id="${id}" onclick="editFromDetail(this.dataset.serviceId)">Edit</button>
+      </div>
+    </header>`;
+}
+function renderDetailSkeleton(s){
+  document.getElementById("mainArea").innerHTML = `${serviceDetailHead(s)}
+    <section class="panel"><p class="quiet-note">Loading history…</p></section>`;
 }
 
 function renderDetail(s, uptime, heartbeat, incidents, responseSeries){
@@ -2914,204 +2886,72 @@ function renderDetail(s, uptime, heartbeat, incidents, responseSeries){
   heartbeat = Array.isArray(heartbeat) ? heartbeat : [];
   incidents = Array.isArray(incidents) ? incidents : [];
   responseSeries = Array.isArray(responseSeries) ? responseSeries : [];
-  const statusLabel = s.overall==="up"?"Online":s.overall==="down"?"Offline":s.overall==="degraded"?"Degraded":"Pending";
-  const tags = (s.tags||[]).map(t=>`<span class="detail-tag">${_escHtml(t)}</span>`).join("");
+  const percent = value => value !== null && value !== undefined ? `${value}%` : "–";
+  const times = (s.checks || []).map(check => Number(check.response_ms)).filter(value => Number.isFinite(value) && value > 0);
 
-  const uptimeCards = [
-    {label:"Last 24h", val:uptime.h24},
-    {label:"Last 7 days", val:uptime.d7},
-    {label:"Last 30 days", val:uptime.d30}
-  ].map(u => `
-    <div class="uptime-card">
-      <div class="uptime-label">${u.label}</div>
-      <div class="uptime-pct">${u.val !== null && u.val !== undefined ? u.val+"%" : "—"}</div>
-      <div class="uptime-sub">${u.val !== null && u.val !== undefined ? "Observed availability" : "No data yet"}</div>
-    </div>`).join("");
-
-  const hbPad  = Math.max(0, 180 - heartbeat.length);
-  const hbDots = [
-    ...Array(hbPad).fill(null).map(() => `<div class="hb-dot pending"></div>`),
-    ...heartbeat.map(h => {
-      const status = h.ok ? "Up" : "Down";
-      const ms = h.response_ms ? ` · ${h.response_ms}ms` : "";
-      return `<div class="hb-dot ${h.ok?"up":"down"}" data-time="${_escHtml(fmtTimeFull(h.checked_at))}" data-status="${_escHtml(status+ms)}" onmouseenter="showHbTip(this)" onmouseleave="hideHbTip(this)"></div>`;
-    })
-  ].join("");
-
-  const checkChips = (s.checks||[]).map(c => {
-    const lbl     = c.type==="ping"?"Ping":c.type==="tcp"?`TCP :${c.port}`:c.type==="udp"?`UDP :${c.port}`:"HTTP";
-    const chipCls = c.ok ? "ok" : (c.ok === null || c.indeterminate) ? "unknown" : "fail";
-    return `<div class="dv-chip ${chipCls}">
-      <div class="dv-chip-dot"></div>
-      <span class="dv-chip-label">${_escHtml(lbl)}</span>
-      <span class="dv-chip-detail">${_escHtml(c.detail||"")}</span>
-    </div>`;
+  const heartbeatDots = heartbeat.map(h => {
+    const status = h.ok ? "Up" : "Down";
+    const ms = h.response_ms ? ` · ${h.response_ms}ms` : "";
+    return `<i class="${h.ok ? "" : "down"}" data-time="${_escHtml(fmtTimeFull(h.checked_at))}" data-status="${_escHtml(status+ms)}" onmouseenter="showHbTip(this)" onmouseleave="hideHbTip(this)"></i>`;
   }).join("");
 
-  const incidentRows = incidents.length === 0
-    ? `<div class="no-incidents">No incidents recorded</div>`
-    : incidents.map(i => `
-      <div class="incident-row">
-        <div class="incident-dot ${i.ended_at?"resolved":""}"></div>
-        <div>
-          <div class="incident-cause">${_escHtml(i.cause||"Service unavailable")}</div>
-          <div class="incident-time">${_escHtml(fmtTime(i.started_at))}${i.ended_at?" → "+_escHtml(fmtTime(i.ended_at)):""}</div>
-        </div>
-        <div class="incident-dur ${i.ended_at?"resolved":"open"}">${i.ended_at?fmtDur(i.duration_s):"ONGOING"}</div>
-      </div>`).join("");
+  const names = { ping:"Ping", http:"Website", dns:"DNS", script:"Script", omada_gateway:"Omada gateway", omada_device:"Omada device", omada_lte:"Omada LTE", unifi_gateway:"UniFi gateway", unifi_wan:"UniFi WAN", unifi_device:"UniFi device", unifi_client_count:"UniFi clients", square:"Square" };
+  const checkRows = (s.checks || []).map(c => {
+    const label = c.type === "tcp" || c.type === "udp" ? `${c.type.toUpperCase()} port ${c.port}` : names[c.type] || String(c.type || "Check").replace(/_/g, " ");
+    const unknown = c.ok === null || c.ok === undefined || c.indeterminate;
+    const cert = c.cert && Number.isFinite(Number(c.cert.days_left)) ? `Certificate: ${Number(c.cert.days_left)} days left` : "";
+    return `<tr><td>${_escHtml(label)}</td><td><span class="st ${unknown ? "paused" : c.ok ? "" : "down"}"><i></i>${unknown ? "Can't tell" : c.ok ? "Up" : "Down"}</span></td><td class="wrap-cell">${_escHtml([c.detail, cert].filter(Boolean).join(" · "))}</td><td class="num">${c.response_ms != null ? `${_escHtml(c.response_ms)} ms` : "–"}</td></tr>`;
+  }).join("");
 
-  const lastChecked = s.lastChecked ? `Last checked ${new Date(s.lastChecked).toLocaleTimeString()}` : "Not yet checked";
-
-  // Edit button — always visible on the admin page's detail view (user is already authed).
-  // Clicking opens the same form used by the Servers tab, pre-filled for this server.
-  const editButton = `<button type="button" class="detail-edit-btn" data-service-id="${_escHtml(s.id)}" onclick="editFromDetail(this.dataset.serviceId)" title="Edit server">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-      Edit server
-    </button>`;
-
-  document.getElementById("mainArea").innerHTML = `
-    <div class="detail-header">
-      <div>
-        <div class="detail-name">${_escHtml(s.name)}</div>
-        <div class="detail-host">${_escHtml(s.host)}${s.description ? " — "+_escHtml(s.description) : ""}</div>
-        <div class="detail-tags">${tags}</div>
-      </div>
-      <div class="detail-actions">
-        ${editButton}
-        <div class="status-big ${s.overall||'pending'}">
-          <div class="status-big-dot"></div>
-          <div>
-            <div class="status-big-label">${statusLabel}</div>
-            <div class="status-big-time">${lastChecked}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="uptime-row">${uptimeCards}</div>
-
-    <div class="dv-section">
-      <div class="dv-section-head"><div class="dv-section-title">Current Checks</div></div>
-      <div class="dv-section-body">
-        <div class="checks-row">${checkChips || "<span style='color:var(--text-2);font-size:12px'>No checks configured</span>"}</div>
-      </div>
-    </div>
-
-    <div class="dv-section">
-      <div class="dv-section-head">
-        <div class="dv-section-title">Heartbeat</div>
-        <span style="font-size:11px;color:var(--text-2)">Last 180 checks</span>
-      </div>
-      <div class="dv-section-body">
-        <div class="heartbeat">${hbDots}</div>
-        <div class="hb-legend">
-          <span>${heartbeat.length >= 180 ? fmtTime(heartbeat[0].checked_at) : ""}</span>
-          <span style="display:flex;align-items:center;gap:10px">
-            <span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:var(--green);display:inline-block"></span> Up</span>
-            <span style="display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:var(--red);display:inline-block"></span> Down</span>
-          </span>
-          <span>Now</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="dv-section">
-      <div class="dv-section-head">
-        <div class="dv-section-title">Response Time</div>
-        <span style="font-size:11px;color:var(--text-2)">Last 24h (avg ms)</span>
-      </div>
-      <div class="dv-section-body" style="padding:16px 20px">
-        ${responseSeries.some(point => point.avg_ms !== null && point.avg_ms !== undefined)
-          ? `<div class="chart-wrap"><canvas id="responseChart"></canvas></div>`
-          : `<div class="chart-empty">No response time data yet — check back after a few cycles</div>`
-        }
-      </div>
-    </div>
-
-    <div class="dv-section">
-      <div class="dv-section-head">
-        <div class="dv-section-title">Incident History</div>
-        <span style="font-size:11px;color:var(--text-2)">${incidents.length} incident${incidents.length===1?"":"s"}</span>
-      </div>
-      <div class="dv-section-body" style="padding:0 20px">
-        <div class="incident-list">${incidentRows}</div>
-      </div>
-    </div>
-  `;
-
+  const incidentRows = incidents.map(i => `<a class="ops-list-row" href="/admin/incidents/${encodeURIComponent(i.id)}"><span class="ops-list-copy"><span class="ops-list-title">${_escHtml(i.title || i.cause || "Service unavailable")}</span><span class="ops-list-meta">${_escHtml(fmtTime(i.started_at))}</span></span><span class="ops-list-when">${i.ended_at ? `lasted ${_escHtml(coarseDuration(i.duration_s))}` : `<span class="chip down">Open</span>`}</span></a>`).join("");
   const chartData = responseSeries
     .filter(point => point.avg_ms !== null && point.avg_ms !== undefined && Number.isFinite(Number(point.avg_ms)))
     .map(point => ({ response_ms:Number(point.avg_ms), checked_at:point.hour }));
-  if (chartData.length > 0) drawChart(chartData);
+
+  document.getElementById("mainArea").innerHTML = `${serviceDetailHead(s)}
+    <dl class="facts">
+      <div><dt>Response now</dt><dd>${times.length ? `${Math.round(times.reduce((a, b) => a + b, 0) / times.length)} ms` : "–"}</dd></div>
+      <div><dt>Uptime, 24 hours</dt><dd>${percent(uptime.h24)}</dd></div>
+      <div><dt>Uptime, 7 days</dt><dd>${percent(uptime.d7)}</dd></div>
+      <div><dt>Uptime, 30 days</dt><dd>${percent(uptime.d30)}</dd></div>
+    </dl>
+    <section class="panel">
+      <div class="panel-h"><h2>Response time, last 24 hours</h2><span class="quiet">Average per hour</span></div>
+      <div class="panel-b" id="responseChart">${chartData.length > 1 ? "" : `<p class="quiet-note">Not enough checks yet to draw a chart.</p>`}</div>
+    </section>
+    <section class="panel">
+      <div class="panel-h"><h2>Last 90 days</h2></div>
+      <div class="panel-b" id="serviceDays"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-h"><h2>Checks</h2></div>
+      ${checkRows ? `<div class="scroll"><table class="grid"><thead><tr><th>Check</th><th>Status</th><th>Result</th><th class="num">Response</th></tr></thead><tbody>${checkRows}</tbody></table></div>` : `<p class="quiet-note">No checks set up. Edit the service to add one.</p>`}
+      ${heartbeatDots ? `<div class="panel-b beats-wrap"><div class="days beats">${heartbeatDots}</div><div class="days-l"><span>${_escHtml(fmtTime(heartbeat[0].checked_at))}</span><span>Last ${heartbeat.length} checks</span><span>Now</span></div></div>` : ""}
+    </section>
+    <div class="cols">
+      <section class="panel"><div class="panel-h"><h2>Incidents</h2></div>${incidentRows ? `<div class="ops-card-body">${incidentRows}</div>` : `<p class="quiet-note">No incidents recorded.</p>`}</section>
+      <section class="panel"><div class="panel-h"><h2>If this goes down</h2></div><div class="panel-b runbook">${s.runbook ? _escHtml(s.runbook) : `<span class="quiet">No steps written yet. Edit the service to add them, so anyone on call knows what to do.</span>`}</div></section>
+    </div>`;
+
+  if (chartData.length > 1) drawChart(chartData);
+  window.AdminPages?.serviceShown(s);
 }
 
 function drawChart(data){
-  const canvas = document.getElementById("responseChart");
-  if (!canvas) return;
-  const dpr  = window.devicePixelRatio || 1;
-  const rect = canvas.parentElement.getBoundingClientRect();
-  canvas.width  = rect.width  * dpr;
-  canvas.height = 120 * dpr;
-  canvas.style.width  = rect.width  + "px";
-  canvas.style.height = "120px";
-  const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
-  const W = rect.width, H = 120, PAD = {top:10, right:10, bottom:24, left:40};
-  const cW = W - PAD.left - PAD.right;
-  const cH = H - PAD.top  - PAD.bottom;
-  const vals = data.map(d => d.response_ms);
-  const maxV = Math.max(...vals, 10);
-  const minV = 0;
-  ctx.clearRect(0, 0, W, H);
-
-  ctx.strokeStyle = "rgba(30,100,200,0.1)";
-  ctx.lineWidth   = 1;
-  [0, 0.25, 0.5, 0.75, 1].forEach(f => {
-    const y = PAD.top + cH * (1 - f);
-    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(W - PAD.right, y); ctx.stroke();
-    ctx.fillStyle = "rgba(61,96,128,0.8)";
-    ctx.font      = "10px JetBrains Mono, monospace";
-    ctx.textAlign = "right";
-    ctx.fillText(Math.round(maxV * f) + "ms", PAD.left - 4, y + 3);
-  });
-
-  const grad = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + cH);
-  grad.addColorStop(0, "rgba(42,127,255,0.3)");
-  grad.addColorStop(1, "rgba(42,127,255,0.0)");
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  data.forEach((d, i) => {
-    const x = PAD.left + (i / (data.length - 1 || 1)) * cW;
-    const y = PAD.top  + cH * (1 - (d.response_ms - minV) / (maxV - minV));
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-  });
-  ctx.lineTo(PAD.left + cW, PAD.top + cH);
-  ctx.lineTo(PAD.left, PAD.top + cH);
-  ctx.closePath(); ctx.fill();
-
-  ctx.strokeStyle = "rgba(42,127,255,0.9)";
-  ctx.lineWidth   = 2;
-  ctx.lineJoin    = "round";
-  ctx.beginPath();
-  data.forEach((d, i) => {
-    const x = PAD.left + (i / (data.length - 1 || 1)) * cW;
-    const y = PAD.top  + cH * (1 - (d.response_ms - minV) / (maxV - minV));
-    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(42,127,255,1)";
-  if (data.length <= 30) {
-    data.forEach((d, i) => {
-      const x = PAD.left + (i / (data.length - 1 || 1)) * cW;
-      const y = PAD.top  + cH * (1 - (d.response_ms - minV) / (maxV - minV));
-      ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
-    });
-  }
+  const host = document.getElementById("responseChart");
+  if (!host) return;
+  const W = 1000, H = 200, values = data.map(point => point.response_ms);
+  const top = Math.max(10, Math.ceil(Math.max(...values) * 1.15 / 10) * 10);
+  const x = index => index / (data.length - 1) * W, y = value => H - 6 - value / top * (H - 14);
+  const line = data.map((point, index) => `${index ? "L" : "M"}${x(index).toFixed(1)} ${y(point.response_ms).toFixed(1)}`).join("");
+  const rules = [0, .5, 1].map(f => `<line x1="0" x2="${W}" y1="${y(top * f)}" y2="${y(top * f)}" class="rule"/>`).join("");
+  const highest = Math.round(Math.max(...values));
+  host.innerHTML = `<div class="plot"><div class="ys" aria-hidden="true"><span>${top} ms</span><span>${Math.round(top / 2)}</span><span>0</span></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Response time over 24 hours, highest hourly average ${highest} milliseconds">${rules}<path d="${line}"/></svg></div>
+    <div class="days-l plot-l"><span>${_escHtml(fmtTime(data[0].checked_at))}</span><span>Highest ${highest} ms</span><span>Now</span></div>`;
 }
 
 // Refresh selected server detail every 30s
-setInterval(() => { if (selectedServerId) selectServer(selectedServerId); }, 30000);
+setInterval(() => { if (selectedServerId && isServicePageOpen() && !document.hidden) selectServer(selectedServerId); }, 30000);
 
 // Map state — declared here so renderServers() (called by the IIFEs below) can reference them safely
 let _adminMap = null, _adminMarkers = [], _adminMapActive = false;
@@ -3533,7 +3373,7 @@ async function switchTab(tab, managementGeneration = managementLoadGeneration){
   document.getElementById("tabSettings").classList.toggle("active", tab === "settings");
   document.getElementById("tabAudit").classList.toggle("active",    tab === "audit");
   document.getElementById("tabSla").classList.toggle("active",      tab === "sla");
-  const labels = { servers:"Add Service", groups:"Add Status Page", omada:"Add Controller", unifi:"Add Controller", square:"Add Account", maint:"Schedule Window", incidents:"", banners:"Add Announcement", apikeys:"Generate Key", users:"Add User", webhooks:"Add Alert Channel", settings:"", audit:"", sla:"" };
+  const labels = { servers:"Add service", groups:"New status page", omada:"Add controller", unifi:"Add controller", square:"Add account", maint:"Schedule maintenance", incidents:"", banners:"New announcement", apikeys:"New key", users:"Add person", webhooks:"Add channel", settings:"", audit:"", sla:"" };
   document.getElementById("addBtnLabel").textContent = labels[tab] || "";
   // Incidents are created automatically from failed checks or via the Post Update button
   // on each row — there's no "add incident" flow, so hide the Add button for that tab.
@@ -3835,7 +3675,7 @@ function renderManagementRecordDetail(tab, record){
     });
   } else if (tab === "audit") {
     detail.innerHTML = managementDetailCard({
-      kicker:"Audit event", title:record.action || "Activity", meta:record.ts ? new Date(record.ts).toLocaleString() : "Time unavailable",
+      kicker:record.action || "Activity", title:auditLabel(record.action), meta:record.ts ? new Date(record.ts).toLocaleString() : "Time unavailable",
       facts:managementFact("Operator", record.username || "System")+managementFact("Resource", [record.resource_type,record.resource_name].filter(Boolean).join(" · ") || "—")+managementFact("IP address", record.ip || "—"),
       body:`<section class="record-section"><div class="record-section-title">Event detail</div><div class="record-notes">${_escHtml(record.detail || "No additional detail was recorded.")}</div></section>`
     });
@@ -4794,6 +4634,7 @@ const MANAGEMENT_SETTING_SECTIONS = [
   ["setGoEnabled","Google OAuth","Single sign-on configuration"],
   ["setMbToken","Private maps","Mapbox tiles for operators"],
   ["setWrEnabled","Weekly reports","Scheduled uptime summaries"],
+  ["setQhEnabled","Quiet hours","When not to send alerts"],
   ["dangerMsg","Danger zone","History and destructive controls"],
 ];
 
@@ -4947,10 +4788,10 @@ async function loadSettings(generation = managementLoadGeneration){
         <div style="height:1px;background:var(--border);margin:32px 0"></div>
 
         <!-- Danger Zone — destructive actions behind a typed confirmation. -->
-        <div style="border:1px solid rgba(239,61,90,.35);border-radius:12px;padding:20px 22px;background:rgba(239,61,90,.04);margin-top:8px">
+        <div style="border:1px solid var(--red);border-radius:12px;padding:20px 22px;background:none;margin-top:8px">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef3d5a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <div style="font-size:14px;font-weight:700;color:#ef3d5a;letter-spacing:-.01em">Danger Zone</div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <div style="font-size:14px;font-weight:700;color:var(--red);letter-spacing:-.01em">Danger Zone</div>
           </div>
           <div style="font-size:13px;color:var(--text);line-height:1.6;margin-bottom:16px">
             Clearing history will <strong style="color:var(--text-hi)">permanently delete</strong> every uptime check,
@@ -4960,7 +4801,7 @@ async function loadSettings(generation = managementLoadGeneration){
               <strong>This action cannot be undone.</strong> Consider exporting first if you need a backup.
             </div>
           </div>
-          <button class="btn btn-danger" onclick="clearAllHistory()" style="background:#ef3d5a;color:#fff;border-color:#ef3d5a;font-weight:600">
+          <button class="btn btn-danger" onclick="clearAllHistory()" style="background:var(--red);color:#fff;border-color:var(--red);font-weight:600">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             Clear All History
           </button>
@@ -6553,7 +6394,6 @@ function renderMaintenanceWorkspaceDirectory(){
   setTextIfPresent("maintenanceCountActive", states.filter(state => state === "Active").length);
   setTextIfPresent("maintenanceCountUpcoming", states.filter(state => state === "Upcoming").length);
   setTextIfPresent("maintenanceCountPast", states.filter(state => state === "Past").length);
-  setTextIfPresent("navMaintenanceCount", groupMaintenanceWindows(adminMaint).filter(window => new Date(window.end_time).getTime() > Date.now()).length);
   setTextIfPresent("maintenanceDirectoryCount", query || filter !== "all" ? `${filtered.length} of ${adminMaint.length} windows shown` : `${adminMaint.length} maintenance window${adminMaint.length === 1 ? "" : "s"}`);
   if (!filtered.length) {
     host.innerHTML = `<div class="record-empty">${adminMaint.length ? "No maintenance windows match this filter." : "No maintenance windows scheduled yet."}</div>`;
@@ -6583,7 +6423,7 @@ function renderMaintenanceWorkspaceDetail(window){
     ? `<div class="record-context"><strong>Multi-service schedule.</strong> This event has ${relatedWindows.length} separate service windows. Editing or cancelling here affects only ${_escHtml(serviceLabel)}.</div>`
     : "";
   host.innerHTML = `<article class="record-detail-card" aria-labelledby="selectedMaintenanceTitle">
-    <header class="record-detail-head"><div><div class="record-detail-kicker">${state.label} maintenance</div><h2 class="record-detail-title" id="selectedMaintenanceTitle">${_escHtml(window.title || "Maintenance")}</h2><div class="record-detail-meta">${_escHtml(_fmtWindow(window.start_time, window.end_time))}</div></div><div class="record-detail-actions"><button class="btn" type="button" data-maintenance-id="${_escHtml(window.id)}" onclick="openMaintenanceEditor(this.dataset.maintenanceId)">Edit window</button><button class="btn btn-danger" type="button" data-maintenance-id="${_escHtml(window.id)}" onclick="askDelMaint(this.dataset.maintenanceId)">Cancel window</button></div></header>
+    <header class="record-detail-head"><div><div class="record-detail-kicker">${state.label} maintenance</div><h2 class="record-detail-title" id="selectedMaintenanceTitle">${_escHtml(window.title || "Maintenance")}</h2><div class="record-detail-meta">${_escHtml(_fmtWindow(window.start_time, window.end_time))}</div></div><div class="record-detail-actions"><button class="btn" type="button" data-maintenance-id="${_escHtml(window.id)}" onclick="openMaintenanceEditor(this.dataset.maintenanceId)">Edit</button><button class="btn btn-danger" type="button" data-maintenance-id="${_escHtml(window.id)}" onclick="askDelMaint(this.dataset.maintenanceId)">Cancel maintenance</button></div></header>
     <div class="record-detail-body">${relatedNotice}<section class="record-section" aria-labelledby="maintenanceFactsTitle"><h3 class="record-section-title" id="maintenanceFactsTitle">Window details</h3><div class="record-facts"><div class="record-fact"><div class="record-fact-label">Service</div><div class="record-fact-value">${_escHtml(serviceLabel)}</div></div><div class="record-fact"><div class="record-fact-label">Host</div><div class="record-fact-value">${_escHtml(server?.host || "Not available")}</div></div><div class="record-fact"><div class="record-fact-label">Duration</div><div class="record-fact-value">${_escHtml(_incFmtDuration((new Date(window.end_time) - new Date(window.start_time)) / 1000))}</div></div><div class="record-fact"><div class="record-fact-label">Created</div><div class="record-fact-value">${_escHtml(_incFmtDate(window.created_at) || "Not available")}</div></div><div class="record-fact"><div class="record-fact-label">Status-change alerts</div><div class="record-fact-value">${state.label === "Active" ? "Suppressed during this window" : state.label === "Upcoming" ? "Will be suppressed during window" : "Normal alerting resumed"}</div></div></div></section>
     <section class="record-section" aria-labelledby="maintenanceNotesTitle"><h3 class="record-section-title" id="maintenanceNotesTitle">Customer-facing notes</h3><div class="record-notes">${_escHtml(window.notes || "No customer-facing notes were provided.")}</div></section></div>
   </article>`;
@@ -6877,8 +6717,7 @@ function renderIncidentWorkspaceDirectory(){
   setTextIfPresent("incidentCountTotal", adminIncidents.length);
   setTextIfPresent("incidentCountOpen", openCount);
   setTextIfPresent("incidentCountResolved", adminIncidents.length - openCount);
-  setTextIfPresent("navIncidentCount", openCount);
-  setTextIfPresent("adminMetricOpenIncidents", openCount || "0");
+  setNavIncidentCount(openCount);
   const rab = document.getElementById("resolveAllBtn");
   if (rab) rab.hidden = openCount === 0;
   setTextIfPresent("incidentDirectoryCount", query || filter !== "all" ? `${filtered.length} of ${adminIncidents.length} incidents shown` : `${adminIncidents.length} incident${adminIncidents.length === 1 ? "" : "s"}`);
@@ -6981,7 +6820,7 @@ function showIncidentPanel(id){
 
   const updateComposer = canMutate && isOpen ? `
       <div style="background:var(--surface);border:1px solid var(--border-hi);border-radius:12px;padding:18px 20px;margin-bottom:18px">
-        <div style="font-size:12px;font-weight:700;color:var(--text-hi);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px">Post Update</div>
+        <div style="font-size:15px;font-weight:650;color:var(--text-hi);margin-bottom:14px">Post an update</div>
         <div class="form-grid">
           <div class="fg">
             <label class="flabel" for="incNewStatus">New Status</label>
@@ -6998,7 +6837,7 @@ function showIncidentPanel(id){
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;margin-top:14px">
-          <button class="btn btn-primary" type="button" data-incident-id="${_escHtml(inc.id)}" onclick="submitIncidentUpdate(this.dataset.incidentId)">Post Update</button>
+          <button class="btn btn-primary" type="button" data-incident-id="${_escHtml(inc.id)}" onclick="submitIncidentUpdate(this.dataset.incidentId)">Post update</button>
         </div>
       </div>` : "";
   el.innerHTML = `
@@ -7026,8 +6865,8 @@ function showIncidentPanel(id){
           <div class="fg">
             <label class="flabel" for="incPublic">Visibility</label>
             <select class="fselect" id="incPublic"${readOnlyAttr}>
-              <option value="1" ${isPublic?"selected":""}>🌐 Public — shown on incident page</option>
-              <option value="0" ${!isPublic?"selected":""}>🔒 Private — admin only</option>
+              <option value="1" ${isPublic?"selected":""}>Public: shown on the status page</option>
+              <option value="0" ${!isPublic?"selected":""}>Private: admins only</option>
             </select>
           </div>
         </div>
@@ -7112,7 +6951,7 @@ function openNewIncidentModal() {
   if (!overlay) return;
   // Populate server dropdown
   const sel = document.getElementById("niServerId");
-  sel.innerHTML = (adminServers || []).map(s =>
+  sel.innerHTML = (adminServers?.length ? adminServers : liveServers).map(s =>
     `<option value="${_escHtml(s.id)}">${_escHtml(s.name)}</option>`
   ).join("");
   document.getElementById("niTitle").value = "";
@@ -7265,7 +7104,7 @@ async function showBannerForm(banner){
   const sel = document.getElementById("bnGroupId");
   const groups = await _bnEnsureGroupsLoaded();
   const currentGid = banner ? (banner.group_id ?? "") : "";
-  sel.innerHTML = `<option value="">🌐 All dashboards (global)</option>` +
+  sel.innerHTML = `<option value="">Every status page</option>` +
     groups.map(g => `<option value="${g.id}" ${String(currentGid) === String(g.id) ? "selected" : ""}>${_escHtml(g.name)}</option>`).join("");
 }
 
@@ -7487,6 +7326,16 @@ let auditFilterValue = "";
 let managementAuditEntries = [];
 let managementAuditTotal = 0;
 
+const AUDIT_NOUNS = { server:"service", group:"status page", user:"person", webhook:"alert channel", banner:"announcement", apikey:"API key", api_key:"API key", omada:"Omada controller", unifi:"UniFi controller", square:"Square account", maintenance:"maintenance", incident:"incident", invite:"invite", settings:"settings" };
+const AUDIT_VERBS = { create:"Added", update:"Changed", delete:"Removed", status:"Set status of", revoke:"Revoked" };
+const AUDIT_PHRASES = { login:"Signed in", "login.failed":"Failed sign-in", logout:"Signed out", "password.change":"Changed password", "user.setup":"Created the first account", "history.wipe":"Cleared all history" };
+function auditLabel(action){
+  if (AUDIT_PHRASES[action]) return AUDIT_PHRASES[action];
+  const [noun, verb] = String(action || "").split(".");
+  if (AUDIT_NOUNS[noun] && AUDIT_VERBS[verb]) return `${AUDIT_VERBS[verb]} ${/^[aeiouAEIOU]/.test(AUDIT_NOUNS[noun]) ? "an" : "a"} ${AUDIT_NOUNS[noun]}`.replace("a maintenance", "maintenance").replace("a settings", "settings");
+  return action || "Activity";
+}
+
 function renderAuditDirectory(){
   const el = document.getElementById("adminPanelBody");
   const filtered = managementAuditEntries.filter(entry => managementMatches(entry, ["action","username","resource_type","resource_name","detail","ip"]));
@@ -7499,9 +7348,9 @@ function renderAuditDirectory(){
   }
   syncManagementSelection("audit", filtered);
   const rows = filtered.map(entry => managementRowMarkup({
-    tab:"audit", id:entry.id, title:entry.action || "Activity", meta:entry.username || "System",
-    detail:[entry.resource_type,entry.resource_name].filter(Boolean).join(" · ") || (entry.detail || "No details"),
-    badge:entry.ts ? new Date(entry.ts).toLocaleDateString() : "Event", dot:String(entry.action || "").includes("delete") || String(entry.action || "").includes("failed") ? "down" : "pending"
+    tab:"audit", id:entry.id, title:auditLabel(entry.action), meta:entry.username || "System",
+    detail:entry.resource_name || entry.detail || "",
+    badge:entry.ts ? fmtTime(entry.ts) : "", dot:String(entry.action || "").includes("delete") || String(entry.action || "").includes("failed") ? "down" : "pending"
   })).join("");
   const more = managementAuditEntries.length < managementAuditTotal
     ? `<button class="btn management-load-more" type="button" onclick="loadAuditLog(true)">Load more events</button>` : "";
@@ -7579,13 +7428,6 @@ async function loadSlaDashboard(generation = managementLoadGeneration){
       </div>`;
 
     el.innerHTML = `<div style="padding:24px;max-width:900px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
-        <div>
-          <div style="font-size:16px;font-weight:700;color:var(--text-hi)">SLA Dashboard</div>
-          <div style="font-size:12px;color:var(--text-2);margin-top:2px">Uptime vs. target — rolling 24h / 7d / 30d</div>
-        </div>
-        <button class="btn" style="font-size:11px;padding:5px 11px" onclick="loadSlaDashboard()">↻ Refresh</button>
-      </div>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead>
           <tr style="text-align:left;border-bottom:1px solid var(--border)">
@@ -7602,7 +7444,6 @@ async function loadSlaDashboard(generation = managementLoadGeneration){
             <tr style="border-bottom:1px solid var(--border);transition:background .12s" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''">
               <td style="padding:10px 12px">
                 <div style="font-weight:500;color:var(--text-hi)">${_escHtml(row.name)}</div>
-                <div style="font-size:11px;color:var(--text-2)">${_escHtml(row.id)}</div>
               </td>
               <td style="padding:10px 12px;text-align:right;color:var(--text-2)">${row.sla_target != null ? row.sla_target.toFixed(2)+"%" : "—"}</td>
               <td style="padding:10px 12px;text-align:right">${badge(row.uptime_24h, row.sla_target)}</td>
@@ -7613,7 +7454,7 @@ async function loadSlaDashboard(generation = managementLoadGeneration){
         </tbody>
       </table>
       ${!rows.length ? `<div class="empty-state">No services found.</div>` : ""}
-      <div style="margin-top:16px;font-size:11px;color:var(--text-2)">Set a SLA Target % on each service via the Servers tab → Edit. Red = breaching target; green = meeting target.</div>
+      <div style="margin-top:16px;font-size:11px;color:var(--text-2)">Set a target when you edit a service. Red is below target, green meets it.</div>
     </div>`;
   } catch(e) {
     el.innerHTML = `<div class="empty-state">Failed to load SLA data: ${_escHtml(e.message)}</div>`;
@@ -7762,5 +7603,6 @@ function updateAdminMapBtn() {
 }
 
 </script>
+<script src="/assets/js/admin-pages.js"></script>
 </body>
 </html>

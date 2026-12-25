@@ -1,0 +1,25 @@
+/* Status history page. Loaded after the inline styles in views/incidents.ejs. */
+body.history-page{font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif!important;font-size:14px;font-variant-numeric:tabular-nums}
+body.history-page *{font-family:inherit!important}
+.history-header{border-bottom:1px solid var(--history-border);background:var(--history-bg)}
+.history-header__inner,.history-main,.history-footer__inner{max-width:860px!important}
+.history-brand__context,.history-hero__actions,.history-hero::before,.history-hero::after,.history-eyebrow,.history-summary,.history-section__eyebrow,.history-section__description,.history-count,.history-sidebar,.inc-title__marker{display:none!important}
+.history-brand__name{font-size:17px;font-weight:680}
+.history-nav__link{font-size:14px;font-weight:560}
+.history-hero{margin:0 0 10px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+.history-hero__body{padding:0!important}
+.history-hero h1{margin:0;font-size:28px;line-height:1.2;font-weight:680;letter-spacing:-.02em}
+.history-hero__description{margin-top:4px;font-size:15px}
+.history-layout{display:block!important}
+.history-section{margin-top:28px}
+.history-section__header{margin-bottom:10px;padding:0}
+.history-section__title,.history-section__header h2{font-size:19px;font-weight:680;letter-spacing:0}
+.history-feed .enterprise-card{margin-bottom:12px;border:1px solid var(--history-border)!important;border-radius:12px!important;background:var(--history-surface)!important;box-shadow:none!important}
+.inc-head,.maintenance-head{border-bottom:0!important;padding-bottom:6px!important}
+.inc-title,.maintenance-title{font-size:16px;font-weight:650;letter-spacing:0}
+.inc-meta,.maintenance-meta,.maintenance-notes,.update-msg,.update-empty{font-size:14px}
+.inc-meta *,.maintenance-meta *{font-size:14px}
+.update-status{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none}
+.update-status::first-letter{text-transform:uppercase}
+.update-time{font-size:13px}
+.enterprise-badge,.maintenance-status,.inc-head [class*="badge"],.inc-head [class*="chip"],.inc-head [class*="pill"]{font-size:13px!important;font-weight:560!important;letter-spacing:0!important;text-transform:none!important;border-radius:6px!important}

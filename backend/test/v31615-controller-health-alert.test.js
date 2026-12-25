@@ -430,10 +430,11 @@ test("an 'up' service with a blind check no longer shows a failed check publicly
   assert.equal(pub.checks.some(c => c.ok === false), false);
 });
 
-test("both pages render ok:null as a neutral chip, not a red one", () => {
-  for (const [name, src, cls] of [["index.ejs", indexSource, "check-chip"], ["admin.ejs", adminSource, "dv-chip"]]) {
-    assert.match(src, /const chipCls = c\.ok \? "ok" : \(c\.ok === null \|\| c\.indeterminate\) \? "unknown" : "fail";/,
-      `${name}: ok:null is falsy, so the binary mapping painted it red`);
-    assert.match(src, new RegExp(`\\.${cls}\\.unknown`), `${name}: the unknown chip needs a style`);
-  }
+test("both pages render ok:null as neutral, not red", () => {
+  assert.match(indexSource, /const chipCls = c\.ok \? "ok" : \(c\.ok === null \|\| c\.indeterminate\) \? "unknown" : "fail";/,
+    "index.ejs: ok:null is falsy, so the binary mapping painted it red");
+  assert.match(indexSource, /\.check-chip\.unknown/);
+  assert.match(adminSource, /const unknown = c\.ok === null \|\| c\.ok === undefined \|\| c\.indeterminate;/);
+  assert.match(adminSource, /unknown \? "paused" : c\.ok \? "" : "down"/);
+  assert.match(adminSource, /unknown \? "Can't tell"/);
 });

@@ -65,7 +65,7 @@ test("Communication and Platform rail entries target on-page management tabs", (
   ];
 
   for (const tab of expectedTabs) {
-    const tag = rail.match(new RegExp(`<button\\b[^>]*\\bdata-nav-tab=["']${tab}["'][^>]*>`, "i"))?.[0];
+    const tag = rail.match(new RegExp(`<a\\b[^>]*\\bdata-nav-tab=["']${tab}["'][^>]*>`, "i"))?.[0];
     assert.ok(tag, `expected a primary-rail entry for ${tab}`);
     assert.match(tag, /onclick=["'][^"']*openManagementTab\(/i, `${tab} must use the on-page management navigator`);
   }
@@ -176,7 +176,7 @@ test("legacy drawer tabs and scroll affordances do not reappear in the on-page w
   );
 });
 
-test("controller site browsers are docked on-page while focused editors remain dialogs", () => {
+test("controller site browsers and editors are pages, not dialogs", () => {
   assertHasId("aOmadaSitesView");
   assertHasId("aUnifiSitesView");
   assert.match(
@@ -185,7 +185,8 @@ test("controller site browsers are docked on-page while focused editors remain d
     "expected Omada and UniFi site browsers to share the main management host",
   );
 
-  assert.match(admin, /id="adminDrawer"[^>]*role="dialog"[^>]*aria-modal="true"/);
+  assert.match(admin, /id="adminDrawer"[^>]*role="region"/);
+  assert.doesNotMatch(admin, /id="adminDrawer"[^>]*aria-modal/);
   assert.match(admin, /id="aOmadaFormView"/);
   assert.match(admin, /id="aUnifiFormView"/);
 });

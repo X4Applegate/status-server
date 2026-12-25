@@ -224,9 +224,11 @@ describe("live: anonymous exposure of internal and private-group data", { skip }
       `/status/${slug}`, `/api/icon/${slug}`,
       `/api/public/group/${slug}`, `/api/public/group/${slug}/incidents`,
       `/api/public/group/${slug}/maintenance`, `/api/public/group/${slug}/banners`,
+      `/api/public/group/${slug}/days`,
     ];
     const serverPaths = id => [
       `/api/public/uptime/${id}`, `/api/public/response/${id}`, `/api/public/heartbeat/${id}`,
+      `/api/public/days/${id}`,
       `/api/public/incidents/${id}`, `/api/badge/${id}/status`, `/api/badge/${id}/uptime`,
       `/api/badge/${id}/ping`, `/api/badge/${id}/cert-exp`,
     ];

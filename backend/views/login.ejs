@@ -4,38 +4,37 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sign in — Applegate Monitor</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/fonts.css">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#080b12;
-  --surface:#0d1117;
-  --surface2:#161b22;
-  --border:rgba(255,255,255,0.07);
-  --border-hi:rgba(255,255,255,0.12);
-  --text:#8b949e;
-  --text-hi:#c9d1d9;
-  --text-white:#f0f6fc;
-  --input-bg:#0d1117;
-  --accent:#2563eb;
-  --accent-hover:#1d4ed8;
+  --bg:#141b25;
+  --surface:#1b2430;
+  --surface2:#111822;
+  --border:#2b3746;
+  --border-hi:#46566a;
+  --text:#9aa8ba;
+  --text-hi:#e9eef5;
+  --text-white:#e9eef5;
+  --input-bg:#141b25;
+  --accent:#2a6fe0;
+  --accent-hover:#1e62d0;
   --accent-soft:rgba(37,99,235,0.10);
   --accent-border:rgba(37,99,235,0.28);
   --danger:#ef4444;
-  --sans:'Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --sans:'Public Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   --mono:'JetBrains Mono',monospace;
   --r:10px;--r-sm:7px;
 }
 html[data-theme="light"]{
-  --bg:#f4f5f7;
+  --bg:#f1f4f8;
   --surface:#ffffff;
-  --surface2:#f6f8fa;
-  --border:rgba(0,0,0,0.09);
-  --border-hi:rgba(0,0,0,0.15);
-  --text:#656d76;
-  --text-hi:#1f2328;
-  --text-white:#111318;
+  --surface2:#e8edf3;
+  --border:#dbe2ea;
+  --border-hi:#b9c4d1;
+  --text:#5c6a7b;
+  --text-hi:#16202c;
+  --text-white:#16202c;
   --input-bg:#ffffff;
 }
 body{
@@ -76,7 +75,7 @@ body{
 .subhead{font-size:13px;color:var(--text);margin-bottom:22px;line-height:1.5}
 /* form */
 .form-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-.label{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
+.label{font-size:14px;font-weight:580;color:var(--text-hi)}
 .input-wrap{position:relative}
 .input{
   width:100%;padding:9px 12px;
@@ -84,7 +83,7 @@ body{
   border:1px solid var(--border-hi);
   border-radius:var(--r-sm);
   color:var(--text-white);
-  font:400 13px/1.4 var(--sans);
+  font:400 15px/1.4 var(--sans);
   outline:none;
   transition:border-color .15s,box-shadow .15s;
 }
@@ -105,7 +104,7 @@ body{
   border:1px solid var(--accent);
   border-radius:var(--r-sm);
   color:#fff;
-  font:600 13px var(--sans);
+  font:600 15px var(--sans);
   cursor:pointer;margin-top:6px;
   transition:background .15s,border-color .15s,transform .1s;
 }
@@ -125,7 +124,7 @@ body{
 .divider{
   display:flex;align-items:center;gap:10px;
   margin:16px 0;color:var(--text);
-  font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;
+  font-size:13px;
 }
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--border-hi)}
 /* google button */

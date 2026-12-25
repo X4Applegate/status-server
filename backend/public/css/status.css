@@ -1,0 +1,171 @@
+/*
+ * Look of the public status pages and the signed-in "all services" view.
+ * Loaded after the inline styles in views/index.ejs and before a page's own
+ * custom CSS, so custom CSS and the background colour setting still win.
+ */
+:root{--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Public Sans",system-ui,sans-serif;--bar-up:#a5d6bf;--bar-some:#e6a02c;--bar-bad:#d8392f}
+html[data-theme="dark"]{--bar-up:#2f7a5b;--bar-some:#e0a03a;--bar-bad:#f0584c}
+body{font-family:var(--sans);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+.sidebar-scroll{max-width:860px;padding:26px 20px 40px}
+body.layout-grid .sidebar-scroll,body.all-services .sidebar-scroll{max-width:1180px}
+.layout,.sidebar{min-height:0}
+
+/* ── Header ── */
+.topbar{min-height:64px;padding:10px 24px}
+.topbar-name{font-size:17px;font-weight:680;letter-spacing:-.01em;color:var(--text-hi)}
+.topbar-name span{color:inherit}
+.topbar-subtitle{font-size:13px;color:var(--text-2)}
+.topbar-icon{border:0!important;background:none!important}
+.topbar-status,.topbar-clock,#themeToggleLabel{display:none!important}
+.topbar-dashboards{display:none!important}
+.topbar-dash-menu{display:block!important}
+.topbar-admin,.topbar-login,.topbar-logout,.map-toggle-btn,.topbar-dash-btn,.theme-toggle{min-height:36px;padding:0 13px;border:1px solid var(--border-hi);border-radius:8px;background:var(--surface);color:var(--text-hi);font:580 14px var(--sans);text-decoration:none;display:inline-flex;align-items:center;gap:7px}
+.theme-toggle{width:36px;padding:0;justify-content:center}
+.topbar-username{font-size:14px}
+.topbar-dash-popup .dash-nav{min-height:36px;border:0;background:none;font:520 14px/1.35 var(--sans);white-space:normal}
+
+/* ── The one statement at the top ── */
+.status-overview{margin-bottom:26px;padding:26px 24px;border:0;border-radius:12px;background:var(--surface)!important}
+.status-overview.all-up{background:var(--green-soft)!important}
+.status-overview.has-issues{background:var(--orange-soft)!important}
+.status-overview.has-outage{background:var(--red-soft)!important}
+.overview-title{font-size:28px;line-height:1.2;font-weight:680;letter-spacing:-.02em;color:var(--text-hi);text-wrap:balance;overflow-wrap:anywhere}
+.overview-kicker{margin-bottom:6px;font-size:14px;font-weight:560;letter-spacing:0;text-transform:none;color:var(--text)}
+.overview-description{margin-top:6px;font-size:15px}
+.overview-updated{margin-top:4px;font:400 14px var(--sans);color:var(--text)}
+.overview-updated svg,.overview-signal,.overview-metrics{display:none!important}
+
+/* ── Notices ── */
+.incident-summary,.maintenance-summary{grid-template-columns:minmax(0,1fr) auto!important;margin:0 0 26px;padding:16px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.incident-summary-icon,.maintenance-summary-icon{display:none}
+.incident-summary-kicker,.maintenance-summary-kicker{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
+.maintenance-summary-kicker,.maintenance-summary.in-progress .maintenance-summary-kicker{color:#5a55c4}
+html[data-theme="dark"] .maintenance-summary .maintenance-summary-kicker{color:#b3aefa}
+.incident-summary-title,.maintenance-summary-title{margin-top:0;font-size:16px;font-weight:650}
+.incident-summary-meta,.maintenance-summary-meta{margin-top:3px;font-size:14px}
+.maintenance-summary-notes{font-size:14px}
+.incident-summary-link,.maintenance-summary-link{padding:7px 13px;border-radius:8px;font-size:14px;font-weight:580}
+.incident-summary-link:hover,.maintenance-summary-link:hover{border-color:var(--border-hi);background:var(--surface2);color:var(--text-hi)}
+
+/* ── Services ── */
+.sidebar-header{padding:0 0 14px;align-items:center}
+.sidebar-title{font-size:19px;font-weight:680;color:var(--text-hi)}
+.sidebar-caption{font-size:14px}
+.status-legend{display:none}
+.server-search input{height:36px;border-radius:8px;border-color:var(--border-hi);font:400 14px var(--sans)}
+.server-filters{padding:2px;border-radius:8px;background:var(--surface2)}
+.server-filter{height:30px;font:560 13px var(--sans)}
+.server-filter.active{background:var(--surface);color:var(--text-hi)}
+html[data-theme="dark"] .server-filter.active{background:var(--surface3)}
+.srv-group{margin-bottom:18px;border-radius:12px}
+.srv-group-head{min-height:46px;padding:10px 16px}
+.srv-group-dot,.srv-subgroup-bar,.area-health-dot{display:none}
+.srv-group-name,.srv-subgroup-name{font-size:16px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--text-hi)}
+.srv-subgroup-name{font-size:14px}
+.srv-group-count,.srv-subgroup-count{padding:0;border:0;background:none;font:400 13px var(--sans);color:var(--text-2)}
+.area-health{padding:0 0 0 4px;border:0;background:none!important;font-size:13px;font-weight:560;letter-spacing:0;text-transform:none}
+.area-health.up{display:none}
+.srv-group-body,.srv-subgroup-body{display:block;padding:0}
+.srv-subgroup{border:0;border-top:1px solid var(--border);border-radius:0}
+.srv-subgroup:first-child{border-top:0}
+.srv-subgroup-head{padding:8px 16px;background:var(--surface2)}
+.collapsed>.srv-group-body,.collapsed>.srv-subgroup-body{display:none}
+.srv-row{display:block;padding:14px 16px;border:0;border-top:1px solid var(--border);border-radius:0;background:none!important}
+.srv-group-body>.srv-row:first-child,.srv-subgroup-body>.srv-row:first-child{border-top:0}
+.srv-row:hover{background:var(--surface2)!important}
+.srv-row.active{box-shadow:none!important}
+.srv-row[hidden]{display:none}
+.srv-card-top{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin:0}
+.srv-dot{display:none}
+.srv-name{font-size:15px;font-weight:600;color:var(--text-hi);white-space:normal;overflow-wrap:anywhere}
+.srv-desc{font-size:13px;font-style:normal;white-space:normal;opacity:1}
+.srv-maint{margin-left:6px;font-size:13px;font-weight:560;color:var(--text-2)}
+.srv-card-actions{display:flex;flex-direction:row;align-items:center;gap:6px;flex:none}
+.srv-badge{display:inline-flex;align-items:center;gap:7px;padding:0;border:0;background:none!important;font:580 14px var(--sans);letter-spacing:0;text-transform:none;color:var(--text-hi)}
+.srv-badge::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--text-2)}
+.srv-badge.up::before{background:var(--green)}
+.srv-badge.degraded{color:var(--orange)}.srv-badge.degraded::before{border-radius:2px;background:var(--bar-some);transform:rotate(45deg)}
+.srv-badge.down{color:var(--red)}.srv-badge.down::before{border-radius:2px;background:var(--bar-bad)}
+.pin-btn{min-width:28px;min-height:28px;opacity:.55}
+.pin-btn.pinned,.pin-btn:hover,.pin-btn:focus-visible{opacity:1}
+.srv-facts{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:2px}
+.srv-fact{padding:0;border:0;background:none;font:400 13px var(--sans);color:var(--text-2)}
+.srv-fact-value,.srv-fact-label{font:400 13px var(--sans);color:var(--text-2)!important;letter-spacing:0;text-transform:none}
+.srv-fact.cert.warn .srv-fact-value,.srv-fact.cert.expired .srv-fact-value{color:var(--red)!important;font-weight:600}
+.day-bars{display:flex;gap:2px;height:28px;margin-top:9px}
+.day-bars i{flex:1;min-width:1px;border-radius:2px;background:var(--bar-up)}
+.day-bars i.some{background:var(--bar-some)}.day-bars i.bad{background:var(--bar-bad)}.day-bars i.none{background:var(--surface3)}
+.day-labels{display:flex;justify-content:space-between;gap:10px;margin-top:4px;font-size:12.5px;color:var(--text-2)}
+.d45{display:none}
+.srv-create-btn{min-height:42px;border-radius:12px;font:580 14px var(--sans);text-transform:none;letter-spacing:0}
+.server-filter-empty{font-size:14px}
+@media(min-width:900px){
+  body.layout-grid .srv-group-body:not(:has(.srv-subgroup)),body.layout-grid .srv-subgroup-body,body.all-services .srv-group-body:not(:has(.srv-subgroup)),body.all-services .srv-subgroup-body:not(:has(.srv-subgroup)){display:grid;grid-template-columns:1fr 1fr;gap:0}
+  body.layout-grid .srv-row,body.all-services .srv-row{border-top:0;border-bottom:1px solid var(--border)}
+  body.layout-grid .srv-row:nth-child(odd),body.all-services .srv-row:nth-child(odd){border-right:1px solid var(--border)}
+  body.layout-grid .collapsed>.srv-group-body,body.layout-grid .collapsed>.srv-subgroup-body,body.all-services .collapsed>.srv-group-body,body.all-services .collapsed>.srv-subgroup-body{display:none!important}
+}
+
+/* ── Past incidents and links ── */
+.past-incidents{margin-top:32px}
+.past-incidents h2{margin-bottom:4px;font-size:19px;font-weight:680;color:var(--text-hi)}
+.past-incident{display:block;padding:13px 0;border-top:1px solid var(--border);color:var(--text);text-decoration:none}
+.past-incident:first-child{border-top:0}
+.past-incident b{display:block;font-size:15px;font-weight:600;color:var(--text-hi)}
+.past-incident:hover b{text-decoration:underline}
+.public-resource-center{margin-top:26px;padding:16px 0 0;border:0;border-top:1px solid var(--border);border-radius:0;background:none}
+.public-resource-head,.public-resource-link svg,.public-resource-note{display:none}
+.public-resource-grid{display:flex;flex-wrap:wrap;gap:4px 20px}
+.public-resource-link,.public-resource-link:hover{min-height:30px;padding:0;border:0;background:none;color:var(--blue);font:560 14px var(--sans)}
+.public-resource-link:hover{text-decoration:underline}
+.public-resource-name{font-weight:560}
+.enterprise-footer{max-width:860px;padding:0 20px 34px;border:0;font-size:13px}
+body.layout-grid .enterprise-footer,body.all-services .enterprise-footer{max-width:1180px}
+#subscribeModal [style*="font-size:12px"],#subscribeModal [style*="font-size:11px"]{font-size:14px!important}
+
+/* ── One service ── */
+.main{max-width:980px;margin:0 auto;padding:26px 20px 50px}
+.back-btn{padding:0;border:0;background:none;color:var(--blue);font:560 14px var(--sans)}
+.back-btn:hover{background:none;text-decoration:underline}
+.detail-name{font-size:24px;font-weight:680;letter-spacing:-.015em;color:var(--text-hi)}
+.detail-host{font:400 14px var(--sans);color:var(--text-2)}
+.edit-server-btn{min-height:36px;padding:0 13px;font:580 14px var(--sans)}
+.status-big{padding:0;border:0;background:none!important}
+.status-big-label{font-size:15px;font-weight:600}
+.status-big-time{font:400 13px var(--sans)}
+.uptime-row{gap:0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.uptime-card,.uptime-card:hover{padding:12px 18px;border:0;border-left:1px solid var(--border);border-radius:0;background:none!important;box-shadow:none!important;text-align:left;transform:none}
+.uptime-card:first-child{padding-left:0;border-left:0}
+.uptime-label{font-size:13px;font-weight:400;letter-spacing:0;text-transform:none}
+.uptime-pct{margin:0;font-size:21px;font-weight:660;color:var(--text-hi)!important}
+.uptime-sub{display:none}
+.section{border-radius:12px;box-shadow:none!important}
+.section-head{padding:12px 16px;background:none}
+.section-title{font-size:15px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--text-hi)}
+.section [style*="font-size:11px"],.hb-legend{font-size:13px!important}
+.check-chip{border-radius:8px;font-size:14px}
+.chip-detail,.incident-time{font:400 13px var(--sans)}
+.incident-cause{font-size:14px}
+
+@media(max-width:760px){
+  .topbar{padding:8px 12px}
+  .sidebar-scroll{padding:16px 14px 30px}
+  .status-overview{padding:20px 18px}
+  .sidebar-header{align-items:stretch}
+  .area-health{margin-left:auto}
+  .overview-title{font-size:23px}
+  .incident-summary,.maintenance-summary{grid-template-columns:minmax(0,1fr)!important}
+  .incident-summary-link,.maintenance-summary-link{grid-column:1;justify-self:start}
+  .server-search input{height:44px;font-size:16px}
+  .server-filter{height:36px}
+  .topbar-admin,.topbar-login,.topbar-logout,.map-toggle-btn,.topbar-dash-btn,.theme-toggle{min-height:44px}
+  .topbar-right .theme-toggle{flex:0 0 44px!important;width:44px}
+  .srv-card-actions{flex-direction:row;align-items:center}
+  .main{padding:16px 14px 40px}
+  .enterprise-footer{padding:0 14px 28px}
+}
+@media(max-width:620px){
+  .day-bars i:nth-child(-n+45),.d90{display:none}
+  .d45{display:inline}
+  .srv-group-count{display:none}
+}

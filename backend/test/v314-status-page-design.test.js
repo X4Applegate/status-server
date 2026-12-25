@@ -87,7 +87,7 @@ test("serializePublicGroup exposes hero_title, kicker_text, layout", () => {
 
 test("index.ejs kicker text uses server-supplied kickerText variable", () => {
   assert.match(indexSource, /kickerText/);
-  assert.match(indexSource, /Live service health/);
+  assert.match(indexSource, /<%= kickerText %>/, "must stay HTML-escaped");
 });
 
 test("index.ejs hero title JS uses HERO_TITLE constant", () => {
