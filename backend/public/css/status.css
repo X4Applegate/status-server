@@ -116,8 +116,8 @@ html[data-theme="dark"] .server-filter.active{background:var(--surface3)}
 .public-resource-center{margin-top:26px;padding:16px 0 0;border:0;border-top:1px solid var(--border);border-radius:0;background:none}
 .public-resource-head,.public-resource-link svg,.public-resource-note{display:none}
 .public-resource-grid{display:flex;flex-wrap:wrap;gap:4px 20px}
-.public-resource-link,.public-resource-link:hover{min-height:30px;padding:0;border:0;background:none;color:var(--blue);font:560 14px var(--sans)}
-.public-resource-link:hover{text-decoration:underline}
+.public-resource-link,.public-resource-link:hover{min-height:30px;padding:0;border:0;background:none;color:var(--text-hi);font:560 14px var(--sans);text-decoration:underline;text-decoration-color:var(--border-hi);text-underline-offset:3px}
+.public-resource-link:hover{text-decoration-color:currentColor}
 .public-resource-name{font-weight:560}
 .enterprise-footer{max-width:860px;padding:0 20px 34px;border:0;font-size:13px}
 body.layout-grid .enterprise-footer,body.all-services .enterprise-footer{max-width:1180px}
@@ -125,7 +125,7 @@ body.layout-grid .enterprise-footer,body.all-services .enterprise-footer{max-wid
 
 /* ── One service ── */
 .main{max-width:980px;margin:0 auto;padding:26px 20px 50px}
-.back-btn{padding:0;border:0;background:none;color:var(--blue);font:560 14px var(--sans)}
+.back-btn{padding:0;border:0;background:none;color:var(--text-hi);font:560 14px var(--sans)}
 .back-btn:hover{background:none;text-decoration:underline}
 .detail-name{font-size:24px;font-weight:680;letter-spacing:-.015em;color:var(--text-hi)}
 .detail-host{font:400 14px var(--sans);color:var(--text-2)}
