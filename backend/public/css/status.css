@@ -3,8 +3,8 @@
  * Loaded after the inline styles in views/index.ejs and before a page's own
  * custom CSS, so custom CSS and the background colour setting still win.
  */
-:root{--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Public Sans",system-ui,sans-serif;--bar-up:#a5d6bf;--bar-some:#e6a02c;--bar-bad:#d8392f}
-html[data-theme="dark"]{--bar-up:#2f7a5b;--bar-some:#e0a03a;--bar-bad:#f0584c}
+:root{--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Public Sans",system-ui,sans-serif;--bar-up:#a5d6bf;--bar-some:#e6a02c;--bar-bad:#d8392f;--plan:#5a55c4}
+html[data-theme="dark"]{--plan:#b3aefa;--bar-up:#2f7a5b;--bar-some:#e0a03a;--bar-bad:#f0584c}
 body{font-family:var(--sans);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
 .sidebar-scroll{max-width:860px;padding:26px 20px 40px}
 body.layout-grid .sidebar-scroll,body.all-services .sidebar-scroll{max-width:1180px}
@@ -39,8 +39,7 @@ body.layout-grid .sidebar-scroll,body.all-services .sidebar-scroll{max-width:118
 .incident-summary,.maintenance-summary{grid-template-columns:minmax(0,1fr) auto!important;margin:0 0 26px;padding:16px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 .incident-summary-icon,.maintenance-summary-icon{display:none}
 .incident-summary-kicker,.maintenance-summary-kicker{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
-.maintenance-summary-kicker,.maintenance-summary.in-progress .maintenance-summary-kicker{color:#5a55c4}
-html[data-theme="dark"] .maintenance-summary .maintenance-summary-kicker{color:#b3aefa}
+.maintenance-summary-kicker,.maintenance-summary.in-progress .maintenance-summary-kicker{color:var(--plan)}
 .incident-summary-title,.maintenance-summary-title{margin-top:0;font-size:16px;font-weight:650}
 .incident-summary-meta,.maintenance-summary-meta{margin-top:3px;font-size:14px}
 .maintenance-summary-notes{font-size:14px}
@@ -56,7 +55,7 @@ html[data-theme="dark"] .maintenance-summary .maintenance-summary-kicker{color:#
 .server-filters{padding:2px;border-radius:8px;background:var(--surface2)}
 .server-filter{height:30px;font:560 13px var(--sans)}
 .server-filter.active{background:var(--surface);color:var(--text-hi)}
-html[data-theme="dark"] .server-filter.active{background:var(--surface3)}
+html[data-theme="dark"] .server-filter.active,html.has-custom-background .server-filter.active{background:var(--surface3)}
 .srv-group{margin-bottom:18px;border-radius:12px}
 .srv-group-head{min-height:46px;padding:10px 16px}
 .srv-group-dot,.srv-subgroup-bar,.area-health-dot{display:none}

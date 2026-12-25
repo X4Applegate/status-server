@@ -744,10 +744,10 @@ function _shade(hex, amount) {
   const lum         = _luminance(bgColor);
   const isDarkBg    = lum < 0.5;
   // Lighter backgrounds get progressively darker shades for surface contrast; darker backgrounds get lighter ones
-  const shadeStep   = isDarkBg ? 0.12 : -0.06;
+  const shadeStep   = isDarkBg ? 0.05 : -0.03;
   const bg          = bgColor;
-  const bg2         = _shade(bgColor, shadeStep * 1.0);
-  const sidebar     = _shade(bgColor, shadeStep * 1.5);
+  const bg2         = bgColor;
+  const sidebar     = bgColor;
   const surface     = _shade(bgColor, shadeStep * 2.0);
   const surface2    = _shade(bgColor, shadeStep * 2.8);
   const surface3    = _shade(bgColor, shadeStep * 3.5);
@@ -758,6 +758,11 @@ function _shade(hex, amount) {
   const textWhite   = isDarkBg ? "#ffffff" : "#0f1720";
   const border      = isDarkBg ? "rgba(255,255,255,0.12)" : "rgba(20,30,45,0.12)";
   const borderHi    = isDarkBg ? "rgba(255,255,255,0.22)" : "rgba(20,30,45,0.22)";
+  // Status colours follow the background too, or light mode puts a pale banner
+  // under white text on a dark page.
+  const status      = isDarkBg
+    ? { green:"#66cfa0", greenSoft:"#1b3a30", orange:"#f2b958", orangeSoft:"#40321a", red:"#ff8f85", redSoft:"#452423", barUp:"#2f7a5b", barSome:"#e0a03a", barBad:"#f0584c", plan:"#b3aefa" }
+    : { green:"#1c8358", greenSoft:"#e0f2ea", orange:"#9a5b00", orangeSoft:"#fdf0d8", red:"#c02c23", redSoft:"#fde8e6", barUp:"#a5d6bf", barSome:"#e6a02c", barBad:"#d8392f", plan:"#5a55c4" };
 %>
 <style id="custom-bg-overrides">
 /* The class + attribute selector intentionally outranks the later
@@ -776,6 +781,16 @@ html.has-custom-background[data-theme] {
   --text-white:<%= textWhite %> !important;
   --border:    <%= border %> !important;
   --border-hi: <%= borderHi %> !important;
+  --green:     <%= status.green %> !important;
+  --green-soft:<%= status.greenSoft %> !important;
+  --orange:    <%= status.orange %> !important;
+  --orange-soft:<%= status.orangeSoft %> !important;
+  --red:       <%= status.red %> !important;
+  --red-soft:  <%= status.redSoft %> !important;
+  --bar-up:    <%= status.barUp %> !important;
+  --bar-some:  <%= status.barSome %> !important;
+  --bar-bad:   <%= status.barBad %> !important;
+  --plan:      <%= status.plan %> !important;
 }
 </style>
 <% } %>
