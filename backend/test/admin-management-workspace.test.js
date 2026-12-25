@@ -67,7 +67,8 @@ test("Communication and Platform rail entries target on-page management tabs", (
   for (const tab of expectedTabs) {
     const tag = rail.match(new RegExp(`<a\\b[^>]*\\bdata-nav-tab=["']${tab}["'][^>]*>`, "i"))?.[0];
     assert.ok(tag, `expected a primary-rail entry for ${tab}`);
-    assert.match(tag, /onclick=["'][^"']*openManagementTab\(/i, `${tab} must use the on-page management navigator`);
+    assert.match(tag, /href="\/admin\/[a-z/-]+"/, `${tab} must be a real link`);
+    assert.doesNotMatch(tag, /onclick/, `${tab}: a handler would also move this tab on Ctrl-click`);
   }
 
   assert.match(rail, /data-nav-tab=["'](?:omada|unifi)["']/);

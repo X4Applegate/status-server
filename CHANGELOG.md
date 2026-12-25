@@ -27,10 +27,12 @@ A redesign of every page. Settings, data, addresses of status pages and the API 
 ### Fixed
 - **Creating an incident by hand failed**, because the form read its title from the wrong element.
 - **Saving a person as Manager was refused**, although the form offered it.
+- **Managers can open Announcements** for their own pages. The menu showed it, but it always failed.
 - **"Clear all history" left the daily uptime totals behind**, so days from before a clear still counted in the 30-day figure. They are now cleared too, and days before an earlier clear are ignored.
 
 ### Security
 - Tags and sub-section names could run script in the admin and all-services pages. Both are set by people who can edit services. They are now escaped.
+- Managers could change, pause, delete or move services outside their assigned status pages, put such services on a new page, and post announcements on every page. Each of these now checks the manager's pages. Deleting and moving in bulk is for admins.
 
 ## [3.16.20] — 2026-12-24
 

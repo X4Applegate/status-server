@@ -1969,11 +1969,11 @@ async function loadDailyUptime(){
 }
 function dayBarsHtml(id){
   if (!dailyUptime) return "";
-  const byDay = dailyUptime[id] || {};
-  const today = new Date();
+  const byDay = dailyUptime.services?.[id] || {};
+  const [year, month, day] = dailyUptime.today.split("-").map(Number);
   let known = 0, sum = 0, bars = "";
   for (let i = 89; i >= 0; i--) {
-    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const date = new Date(year, month - 1, day - i);
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     const up = byDay[key];
     if (up !== undefined) { known += 1; sum += up; }

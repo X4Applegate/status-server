@@ -1082,7 +1082,7 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
         <input type="hidden" id="uId">
         <div class="form-grid">
           <div class="fg full"><label class="flabel" for="uName">Username *</label><input class="finput" id="uName" placeholder="e.g. richard"></div>
-          <div class="fg full"><label class="flabel" for="uRole">Role *</label><select class="fselect" id="uRole" onchange="onUserRoleChange()"><option value="viewer">Viewer — restricted to allowed dashboards</option><option value="manager">Manager — can manage services, incidents &amp; banners</option><option value="admin">Admin — full access to everything</option></select></div>
+          <div class="fg full"><label class="flabel" for="uRole">Role *</label><select class="fselect" id="uRole" onchange="onUserRoleChange()"><option value="viewer">Viewer — restricted to allowed dashboards</option><option value="manager">Manager — manages services and announcements on their pages</option><option value="admin">Admin — full access to everything</option></select></div>
           <div class="fg"><label class="flabel" for="uFirstName">First Name</label><input class="finput" id="uFirstName" placeholder="First name" autocomplete="off"></div>
           <div class="fg"><label class="flabel" for="uLastName">Last Name</label><input class="finput" id="uLastName" placeholder="Last name" autocomplete="off"></div>
           <div class="fg full"><label class="flabel" for="uEmail">Email <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-2)">(for password reset)</span></label><input class="finput" id="uEmail" type="email" placeholder="user@example.com" autocomplete="off"></div>
@@ -1502,31 +1502,31 @@ body.admin-role .admin-only-nav,body.admin-role .admin-only-action{display:flex!
       <button class="rail-search" id="spotlightBtn" type="button" onclick="openSpotlight()" style="display:none"><%- navIcon("find", 14) %><span>Find anything</span><kbd>Ctrl K</kbd></button>
       <nav class="rail-nav" aria-label="Sections">
         <div class="admin-nav-section">
-          <a class="admin-nav-item active" aria-current="page" href="/admin" data-nav-view="overview" onclick="showAdminOverview()"><%- navIcon("dash") %><span>Dashboard</span></a>
-          <a class="admin-nav-item" href="/admin/services" data-nav-view="services" onclick="showAdminService()"><%- navIcon("svc") %><span>Services</span></a>
-          <a class="admin-nav-item" href="/admin/incidents" data-nav-view="incidents" onclick="showAdminIncidents()"><%- navIcon("inc") %><span>Incidents</span><span class="admin-nav-item-badge" id="navIncidentCount" hidden></span></a>
-          <a class="admin-nav-item" href="/admin/maintenance" data-nav-view="maintenance" onclick="showAdminMaintenance()"><%- navIcon("cal") %><span>Maintenance</span></a>
-          <a class="admin-nav-item admin-full-nav" href="/admin/uptime" data-nav-tab="sla" onclick="openManagementTab('sla',this)"><%- navIcon("goal") %><span>Uptime targets</span></a>
+          <a class="admin-nav-item active" aria-current="page" href="/admin" data-nav-view="overview"><%- navIcon("dash") %><span>Dashboard</span></a>
+          <a class="admin-nav-item" href="/admin/services" data-nav-view="services"><%- navIcon("svc") %><span>Services</span></a>
+          <a class="admin-nav-item" href="/admin/incidents" data-nav-view="incidents"><%- navIcon("inc") %><span>Incidents</span><span class="admin-nav-item-badge" id="navIncidentCount" hidden></span></a>
+          <a class="admin-nav-item" href="/admin/maintenance" data-nav-view="maintenance"><%- navIcon("cal") %><span>Maintenance</span></a>
+          <a class="admin-nav-item admin-full-nav" href="/admin/uptime" data-nav-tab="sla"><%- navIcon("goal") %><span>Uptime targets</span></a>
         </div>
         <div class="admin-nav-section">
-          <a class="admin-nav-item" href="/admin/status-pages" data-nav-tab="groups" onclick="openManagementTab('groups',this)"><%- navIcon("page") %><span>Status pages</span></a>
-          <a class="admin-nav-item admin-only-nav" href="/admin/announcements" data-nav-tab="banners" onclick="openManagementTab('banners',this)"><%- navIcon("say") %><span>Announcements</span></a>
-          <a class="admin-nav-item" href="/admin/alerts" data-nav-tab="webhooks" onclick="openManagementTab('webhooks',this)"><%- navIcon("bell") %><span>Alert channels</span></a>
+          <a class="admin-nav-item" href="/admin/status-pages" data-nav-tab="groups"><%- navIcon("page") %><span>Status pages</span></a>
+          <a class="admin-nav-item admin-only-nav" href="/admin/announcements" data-nav-tab="banners"><%- navIcon("say") %><span>Announcements</span></a>
+          <a class="admin-nav-item" href="/admin/alerts" data-nav-tab="webhooks"><%- navIcon("bell") %><span>Alert channels</span></a>
         </div>
         <div class="admin-nav-section">
           <div class="admin-nav-family" data-nav-family="integrations">
             <a class="admin-nav-item" href="/admin/integrations/omada"><%- navIcon("plug") %><span>Integrations</span></a>
-            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/omada" data-nav-tab="omada" onclick="openManagementTab('omada',this)"><span>Omada</span></a>
-            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/unifi" data-nav-tab="unifi" onclick="openManagementTab('unifi',this)"><span>UniFi</span></a>
-            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/square" data-nav-tab="square" onclick="openManagementTab('square',this)"><span>Square</span></a>
+            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/omada" data-nav-tab="omada"><span>Omada</span></a>
+            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/unifi" data-nav-tab="unifi"><span>UniFi</span></a>
+            <a class="admin-nav-item admin-nav-sub" href="/admin/integrations/square" data-nav-tab="square"><span>Square</span></a>
           </div>
           <div class="admin-nav-family admin-full-nav" data-nav-family="people">
             <a class="admin-nav-item" href="/admin/people"><%- navIcon("ppl") %><span>People and keys</span></a>
-            <a class="admin-nav-item admin-nav-sub admin-only-nav" href="/admin/people" data-nav-tab="users" onclick="openManagementTab('users',this)"><span>People</span></a>
-            <a class="admin-nav-item admin-nav-sub admin-only-nav" href="/admin/api-keys" data-nav-tab="apikeys" onclick="openManagementTab('apikeys',this)"><span>API keys</span></a>
+            <a class="admin-nav-item admin-nav-sub admin-only-nav" href="/admin/people" data-nav-tab="users"><span>People</span></a>
+            <a class="admin-nav-item admin-nav-sub admin-only-nav" href="/admin/api-keys" data-nav-tab="apikeys"><span>API keys</span></a>
           </div>
-          <a class="admin-nav-item admin-full-nav" href="/admin/activity" data-nav-tab="audit" onclick="openManagementTab('audit',this)"><%- navIcon("log") %><span>Activity</span></a>
-          <a class="admin-nav-item admin-full-nav" href="/admin/settings" data-nav-tab="settings" onclick="openManagementTab('settings',this)"><%- navIcon("set") %><span>Settings</span></a>
+          <a class="admin-nav-item admin-full-nav" href="/admin/activity" data-nav-tab="audit"><%- navIcon("log") %><span>Activity</span></a>
+          <a class="admin-nav-item admin-full-nav" href="/admin/settings" data-nav-tab="settings"><%- navIcon("set") %><span>Settings</span></a>
         </div>
       </nav>
       <div class="topbar-dash-menu" id="topbarDashMenu">
@@ -1794,6 +1794,11 @@ const MANAGEMENT_TABS = {
   sla:      { title:"Uptime targets", subtitle:"Which services meet the uptime goal you set for them.", directory:"Uptime targets", search:"", adminOnly:true },
 };
 
+// Managers also get announcements, for their own status pages.
+function mayOpenTab(tab){
+  return isAdmin() || !MANAGEMENT_TABS[tab]?.adminOnly || (tab === "banners" && isManager());
+}
+
 function ensureManagementWorkspaceDocked(){
   const host = document.getElementById("adminManagementPanelHost");
   const list = document.getElementById("aListView");
@@ -1923,7 +1928,7 @@ async function openManagementTab(tab, button){
   if (!sessionRole) { window.location.href = "/login"; return; }
   const config = MANAGEMENT_TABS[tab];
   if (!config) { showAdminOverview(); return; }
-  if (config.adminOnly && !isAdmin()) { toast("Admin role required", "error"); showAdminOverview(); return; }
+  if (!mayOpenTab(tab)) { toast("Admin role required", "error"); showAdminOverview(); return; }
   const generation = ++managementLoadGeneration;
   if (activeDrawer) closeAll();
   ensureManagementWorkspaceDocked();
@@ -3377,7 +3382,7 @@ async function switchTab(tab, managementGeneration = managementLoadGeneration){
   document.getElementById("addBtnLabel").textContent = labels[tab] || "";
   // Incidents are created automatically from failed checks or via the Post Update button
   // on each row — there's no "add incident" flow, so hide the Add button for that tab.
-  const hideAdd = (!isAdmin() && (tab==="groups"||tab==="users"||tab==="banners")) || tab==="settings" || tab==="audit" || tab==="incidents" || tab==="sla";
+  const hideAdd = (!isAdmin() && (tab==="groups"||tab==="users")) || (!isManager() && tab==="banners") || tab==="settings" || tab==="audit" || tab==="incidents" || tab==="sla";
   document.getElementById("addBtn").style.display = hideAdd ? "none" : "";
   document.getElementById("addBtn").onclick =
     tab === "servers"  ? () => showServerForm(null) :
@@ -3477,7 +3482,12 @@ function clearServerSearch(){
 
 const managementSelectedIds = Object.create(null);
 
+function recordPageOpen(){
+  return document.body.dataset.level === "detail";
+}
+
 function managementSearchValue(){
+  if (recordPageOpen()) return "";
   return (document.getElementById("serverSearchInput")?.value || "").trim().toLowerCase();
 }
 
@@ -3623,7 +3633,7 @@ function renderManagementRecordDetail(tab, record){
     const live = _bnIsActiveNow(record);
     detail.innerHTML = managementDetailCard({
       kicker:"Announcement", title:record.title || _bnSeverityLabel(record.severity), meta:record.message || "No message",
-      actions:`<button class="btn" type="button" data-record-id="${id}" onclick="toggleBannerActive(Number(this.dataset.recordId))">${record.active ? "Disable" : "Enable"}</button><button class="btn btn-primary" type="button" data-record-id="${id}" onclick="showBannerForm(findManagementRecord('banners',this.dataset.recordId))">Edit</button><button class="btn btn-danger" type="button" data-record-id="${id}" onclick="askDelBanner(Number(this.dataset.recordId))">Delete</button>`,
+      actions:`<button class="btn" type="button" data-record-id="${id}" onclick="toggleBannerActive(Number(this.dataset.recordId))">${record.active ? "Disable" : "Enable"}</button><button class="btn btn-primary" type="button" data-record-id="${id}" onclick="showBannerForm(findManagementRecord('banners',this.dataset.recordId))">Edit</button>${isAdmin() ? `<button class="btn btn-danger" type="button" data-record-id="${id}" onclick="askDelBanner(Number(this.dataset.recordId))">Delete</button>` : ""}`,
       facts:managementFact("State", !record.active ? "Disabled" : live ? "Live" : "Scheduled")+managementFact("Target", record.group_name || "All dashboards")+managementFact("Window", _bnWindowLabel(record)),
       body:record.link_url ? `<section class="record-section"><div class="record-section-title">Call to action</div><a href="${_escHtml(safeExternalHref(record.link_url))}" target="_blank" rel="noopener">${_escHtml(record.link_text || record.link_url)}</a></section>` : ""
     });
@@ -6371,8 +6381,8 @@ function renderMaintenanceWorkspaceDirectory(){
   const host = document.getElementById("maintenanceDirectoryList");
   if (!host) return;
   const focusedId = document.activeElement?.matches?.("#maintenanceDirectoryList .record-row") ? document.activeElement.dataset.maintenanceId : null;
-  const query = (document.getElementById("maintenanceWorkspaceSearch")?.value || "").trim().toLowerCase();
-  const filter = document.getElementById("maintenanceWorkspaceFilter")?.value || "all";
+  const query = recordPageOpen() ? "" : (document.getElementById("maintenanceWorkspaceSearch")?.value || "").trim().toLowerCase();
+  const filter = recordPageOpen() ? "all" : document.getElementById("maintenanceWorkspaceFilter")?.value || "all";
   const serverById = new Map(liveServers.map(server => [String(server.id), server]));
   const ranked = _sortMaintenance(adminMaint);
   const filtered = ranked.filter(window => {
@@ -6690,12 +6700,12 @@ function renderIncidentWorkspaceDirectory(){
   const host = document.getElementById("incidentDirectoryList");
   if (!host) return;
   const focusedId = document.activeElement?.matches?.("#incidentDirectoryList .record-row") ? document.activeElement.dataset.incidentId : null;
-  const query = (document.getElementById("incidentWorkspaceSearch")?.value || "").trim().toLowerCase();
+  const query = recordPageOpen() ? "" : (document.getElementById("incidentWorkspaceSearch")?.value || "").trim().toLowerCase();
   const filterSelect = document.getElementById("incidentWorkspaceFilter");
   const privateOption = filterSelect?.querySelector('option[value="private"]');
   if (privateOption) privateOption.hidden = !isAdmin();
   if (!isAdmin() && filterSelect?.value === "private") filterSelect.value = "all";
-  const filter = filterSelect?.value || "all";
+  const filter = recordPageOpen() ? "all" : filterSelect?.value || "all";
   const ordered = [...adminIncidents.filter(incident => !incident.ended_at), ...adminIncidents.filter(incident => incident.ended_at)];
   const filtered = ordered.filter(incident => {
     const isOpen = !incident.ended_at;
@@ -7104,7 +7114,7 @@ async function showBannerForm(banner){
   const sel = document.getElementById("bnGroupId");
   const groups = await _bnEnsureGroupsLoaded();
   const currentGid = banner ? (banner.group_id ?? "") : "";
-  sel.innerHTML = `<option value="">Every status page</option>` +
+  sel.innerHTML = (isAdmin() ? `<option value="">Every status page</option>` : "") +
     groups.map(g => `<option value="${g.id}" ${String(currentGid) === String(g.id) ? "selected" : ""}>${_escHtml(g.name)}</option>`).join("");
 }
 

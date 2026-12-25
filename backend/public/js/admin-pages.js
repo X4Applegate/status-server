@@ -68,7 +68,9 @@
   let formTouched = false;
   let renderToken = 0;
 
+  let shownPath = location.pathname;
   function push(path, replace) {
+    shownPath = path;
     if (location.pathname === path) return;
     history[replace ? "replaceState" : "pushState"](null, "", path);
   }
@@ -142,7 +144,7 @@
 
   async function showTab(route, stale) {
     const { tab } = route;
-    if (MANAGEMENT_TABS[tab].adminOnly && !isAdmin() && !(tab === "banners" && isManager())) {
+    if (!mayOpenTab(tab)) {
       toast("Only admins can open that page", "error");
       push("/admin", true);
       return render();
@@ -174,6 +176,13 @@
     });
   }
 
+  // Saving or clearing reloads every settings section; show only this page's again.
+  const loadAllSettings = loadSettings;
+  loadSettings = async function (...args) {
+    await loadAllSettings(...args);
+    if (document.body.dataset.page === "settings") showSetting(current()?.id);
+  };
+
   // ── Forms ──────────────────────────────────────────────────────────────────
   async function openEditor(route, stale) {
     const missing = what => { if (!stale()) return gone(what, route.base); };
@@ -194,7 +203,7 @@
     if (route.page === "incidents") { push(route.id === null ? route.base : `${route.base}/${enc(route.id)}`, true); return render(); }
     const { tab } = route;
     if (!EDITORS[tab]) { push(route.base, true); return render(); }
-    if (MANAGEMENT_TABS[tab].adminOnly && !isAdmin() && !(tab === "banners" && isManager())) return showTab(route, stale);
+    if (!mayOpenTab(tab)) return showTab(route, stale);
     if (route.id !== null) managementSelectedIds[tab] = route.id;
     await quietly(() => openManagementTab(tab));
     if (stale()) return;
@@ -297,6 +306,11 @@
     const original = window[name];
     window[name] = function (...args) {
       const result = original.apply(this, args);
+      // The People list has the invite panel below it, not the first person.
+      if (args[0] === "users" && document.body.dataset.page === "users" && document.body.dataset.level === "list") {
+        managementSelectedIds.users = null;
+        resetManagementDetail();
+      }
       setTimeout(() => leaveIfGone(page(...args), () => selected(...args)), 0);
       return result;
     };
@@ -304,7 +318,12 @@
 
   $("adminDrawer").addEventListener("input", () => { formTouched = true; });
   window.addEventListener("beforeunload", event => { if (formTouched) event.preventDefault(); });
-  window.addEventListener("popstate", () => { formTouched = false; render(); });
+  window.addEventListener("popstate", () => {
+    if (formTouched && !confirm("Leave without saving your changes?")) { history.pushState(null, "", shownPath); return; }
+    formTouched = false;
+    shownPath = location.pathname;
+    render();
+  });
 
   // Links inside the admin area switch pages without reloading. Anything with a
   // modifier key, a new-tab target or another address keeps normal behaviour.
@@ -508,10 +527,10 @@
 
   // ── 90 days, one bar per day ───────────────────────────────────────────────
   const dayCache = new Map();
-  function dayBars(byDay) {
-    const out = [], today = new Date();
+  function dayBars(byDay, today) {
+    const out = [], [year, month, day] = today.split("-").map(Number);
     for (let i = 89; i >= 0; i--) {
-      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      const date = new Date(year, month - 1, day - i);
       const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
       const up = byDay?.[key];
       const cls = up === undefined ? "none" : up >= 99.9 ? "" : up >= 98 ? "slow" : "down";
@@ -524,15 +543,16 @@
     const id = String(service.id), draw = () => {
       const host = $("serviceDays");
       if (!host || String(selectedServerId) !== id) return;
-      const byDay = dayCache.get(id);
+      const { byDay, today } = dayCache.get(id);
       const known = Object.values(byDay || {});
-      host.innerHTML = `<div class="days" role="img" aria-label="${known.length} of the last 90 days have checks">${dayBars(byDay)}</div><div class="days-l"><span class="days-90">90 days ago</span><span class="days-45">45 days ago</span><span>${known.length < 90 ? `Checks on ${known.length} of 90 days` : ""}</span><span>Today</span></div>`;
+      host.innerHTML = `<div class="days" role="img" aria-label="${known.length} of the last 90 days have checks">${dayBars(byDay, today)}</div><div class="days-l"><span class="days-90">90 days ago</span><span class="days-45">45 days ago</span><span>${known.length < 90 ? `Checks on ${known.length} of 90 days` : ""}</span><span>Today</span></div>`;
     };
     if (dayCache.has(id)) return draw();
     try {
       const response = await fetch(`/api/public/days/${enc(id)}`);
       if (!response.ok) throw new Error(response.status);
-      dayCache.set(id, (await response.json())[id] || {});
+      const data = await response.json();
+      dayCache.set(id, { today: data.today, byDay: data.services[id] || {} });
       setTimeout(() => dayCache.delete(id), 10 * 60 * 1000);
       draw();
     } catch (_) { const host = $("serviceDays"); if (host) host.innerHTML = `<p class="quiet-note">Daily history could not be loaded.</p>`; }

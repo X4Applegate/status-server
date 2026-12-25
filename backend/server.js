@@ -5114,10 +5114,30 @@ function validateViewerGroupIds(allowedIds, groupIds) {
 // poll), the figure is summed from that rollup in the background, and the
 // route only reads memory. Historical days are backfilled once, one day at a
 // time, after startup (see runHistoryMaintenance).
+// Calendar day in the app's time zone, the one recordHistory files checks under.
+const localDay = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 // "Clear all history" used to leave this rollup behind, so days from before a
-// clear (false alarms included) kept counting. Only days after the last clear
-// count; the day of the clear mixes both, so it is left out.
-const SINCE_HISTORY_CLEAR = "day > COALESCE((SELECT DATE(MAX(ts)) FROM status_audit_log WHERE action='history.wipe'), '1970-01-01')";
+// clear (false alarms included) kept counting. The day of the last such clear is
+// worked out once from the audit log and kept in settings; days up to it are
+// ignored. A clear now empties the rollup itself and resets this.
+const UPTIME_FLOOR_SETTING = "uptime_daily_floor";
+const NO_FLOOR = "1970-01-01";
+let uptimeFloorDay = null;
+async function getUptimeFloorDay() {
+  if (uptimeFloorDay) return uptimeFloorDay;
+  const [saved] = await db.query("SELECT value FROM status_settings WHERE key_name=?", [UPTIME_FLOOR_SETTING]);
+  let day = saved[0]?.value;
+  if (!day) {
+    const [wipes] = await db.query("SELECT MAX(ts) AS ts FROM status_audit_log WHERE action='history.wipe'");
+    day = wipes[0]?.ts ? localDay(new Date(wipes[0].ts)) : NO_FLOOR;
+    await saveUptimeFloorDay(day);
+  }
+  return (uptimeFloorDay = day);
+}
+async function saveUptimeFloorDay(day) {
+  await db.query("INSERT INTO status_settings (key_name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value=VALUES(value)", [UPTIME_FLOOR_SETTING, day]);
+  uptimeFloorDay = day;
+}
 const UPTIME30_REFRESH_MS = Math.max(15 * 1000, parseInt(process.env.UPTIME_CACHE_MS) || 60 * 1000);
 const uptime30Cache = { map: {}, at: 0, inflight: null };
 function refreshUptime30Cache() {
@@ -5127,8 +5147,8 @@ function refreshUptime30Cache() {
     const [rows] = await db.query(
       `SELECT server_id, SUM(total) AS total, SUM(up) AS up_count
        FROM status_uptime_daily
-       WHERE day >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND ${SINCE_HISTORY_CLEAR}
-       GROUP BY server_id`
+       WHERE day >= DATE_SUB(CURDATE(), INTERVAL 30 DAY) AND day > ?
+       GROUP BY server_id`, [await getUptimeFloorDay()]
     );
     const map = {};
     for (const u of rows) {
@@ -5537,6 +5557,7 @@ app.post("/api/admin/servers/reorder", requireManager, async (req, res) => {
   const { id, direction } = req.body;
   if (!id || !["up","down"].includes(direction)) return res.status(400).json({ error:"id and direction (up|down) required" });
   try {
+    if (!(await managesAllServers(req.session, [id]))) return res.status(403).json({ error: OUTSIDE_PAGES });
     const [rows] = await db.query("SELECT id, sort_order FROM status_servers ORDER BY sort_order, created_at");
     const idx = rows.findIndex(r => String(r.id) === String(id));
     if (idx < 0) return res.status(404).json({ error:"Server not found" });
@@ -5556,7 +5577,19 @@ app.post("/api/admin/servers/reorder", requireManager, async (req, res) => {
   }
 });
 
-// Bulk server actions — admin only. Accepts { ids, action, group_id? }
+// A manager works only on services that are on a status page assigned to them.
+// Without this check requireManager alone let one act on every service by id,
+// and ids are visible in the public pages' markup.
+const OUTSIDE_PAGES = "Forbidden — outside your status pages";
+async function managesAllServers(session, ids) {
+  if (session.role === "admin") return true;
+  const allowed = new Set(await allowedServerIdsFor(session));
+  return ids.every(id => allowed.has(String(id)));
+}
+
+// Bulk server actions. Managers may enable, disable and set the status of their
+// own services; deleting and moving also affect other pages, so only admins can.
+// Accepts { ids, action, group_id? }
 // actions: enable | disable | delete | move (reassign to a single group)
 app.post("/api/admin/servers/bulk", requireManager, async (req, res) => {
   const { ids, action, group_id } = req.body;
@@ -5565,7 +5598,9 @@ app.post("/api/admin/servers/bulk", requireManager, async (req, res) => {
   if (!ACTIONS.includes(action)) return res.status(400).json({ error: `action must be one of: ${ACTIONS.join(", ")}` });
   const safeIds = ids.filter(id => typeof id === "string" && id.length <= 200 && isSafeObjectKey(id));
   if (!safeIds.length) return res.status(400).json({ error: "No valid ids" });
+  if (["delete", "move"].includes(action) && req.session.role !== "admin") return res.status(403).json({ error: "Forbidden — admin only" });
   try {
+    if (!(await managesAllServers(req.session, safeIds))) return res.status(403).json({ error: OUTSIDE_PAGES });
     if (action === "enable") {
       await db.query("UPDATE status_servers SET enabled=1 WHERE id IN (?)", [safeIds]);
       safeIds.forEach(id => { if (Object.hasOwn(serverStatus, id)) serverStatus[id].enabled = true; });
@@ -5617,6 +5652,9 @@ app.patch("/api/admin/servers/:id/status", requireManager, async (req, res) => {
   if (!["up","degraded","down"].includes(status)) return res.status(400).json({ error:"status must be up|degraded|down" });
   const def = serverConfig.find(s => s.id === req.params.id);
   if (!def) return res.status(404).json({ error:"Server not found" });
+  try {
+    if (!(await managesAllServers(req.session, [def.id]))) return res.status(403).json({ error: OUTSIDE_PAGES });
+  } catch(e) { return res.status(500).json({ error: e.message }); }
   const result = { type:"external", ok: status === "up", detail: `set by ${req.session.username} via admin`, response_ms: null };
   serverStatus[def.id] = { ...(serverStatus[def.id] || {}), overall: status, checks: [result], lastChecked: new Date().toISOString() };
   await recordHistory(def, [result], status).catch(() => {});
@@ -6419,6 +6457,8 @@ app.post("/api/admin/groups", requireManager, async (req, res) => {
   // Logo size: clamp to a safe display range; fall back to the 42px default.
   const cleanLogoSize = Math.max(20, Math.min(120, parseInt(logo_size) || 42));
   try {
+    // A new page can be public, so a manager may only put their own services on it.
+    if (Array.isArray(server_ids) && !(await managesAllServers(req.session, server_ids))) return res.status(403).json({ error: OUTSIDE_PAGES });
     const [result] = await db.query(
       "INSERT INTO status_groups (slug, name, description, logo_text, logo_image, logo_size, accent_color, bg_color, default_theme, custom_domain, privacy_text, terms_text, public_enabled, custom_css, hero_title, kicker_text, layout) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       [finalSlug, name, description || "", logo_text || "", cleanLogo, cleanLogoSize, cleanAccent || "#2a7fff", cleanBg, cleanTheme, cleanDomain, privacy_text || null, terms_text || null, public_enabled, cleanCustomCss, cleanHeroTitle, cleanKickerText, cleanLayout]
@@ -7532,22 +7572,25 @@ app.get("/api/admin/timeline", requireAuth, async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// Uptime per calendar day from the daily rollup, oldest first:
-//   { "<server id>": { "2026-12-24": 99.93, ... } }
-// Days with no checks are left out, so the page can show "no data" honestly.
+// Uptime per calendar day from the daily rollup:
+//   { today: "2026-12-25", services: { "<server id>": { "2026-12-24": 99.93 } } }
+// Days are the app's, so pages count back from `today` and not from the
+// visitor's own date. Days with no checks are left out, to show "no data".
 const DAILY_UPTIME_DAYS = 90;
 async function getDailyUptime(serverIds) {
-  const out = Object.create(null);
-  if (!serverIds.length) return out;
-  const [rows] = await db.query(
-    `SELECT server_id, DATE_FORMAT(day, '%Y-%m-%d') AS day, total, up FROM status_uptime_daily
-     WHERE server_id IN (?) AND day > DATE_SUB(CURDATE(), INTERVAL ? DAY) AND ${SINCE_HISTORY_CLEAR}
-     ORDER BY day`, [serverIds, DAILY_UPTIME_DAYS]);
-  for (const row of rows) {
-    const total = Number(row.total);
-    if (total > 0) (out[row.server_id] ||= {})[row.day] = Math.floor((Number(row.up) / total) * 10000) / 100;
+  const today = localDay(new Date());
+  const services = Object.create(null);
+  if (serverIds.length) {
+    const [rows] = await db.query(
+      `SELECT server_id, DATE_FORMAT(day, '%Y-%m-%d') AS day, total, up FROM status_uptime_daily
+       WHERE server_id IN (?) AND day > DATE_SUB(?, INTERVAL ? DAY) AND day > ?
+       ORDER BY day`, [serverIds, today, DAILY_UPTIME_DAYS, await getUptimeFloorDay()]);
+    for (const row of rows) {
+      const total = Number(row.total);
+      if (total > 0) (services[row.server_id] ||= {})[row.day] = Math.floor((Number(row.up) / total) * 10000) / 100;
+    }
   }
-  return out;
+  return { today, services };
 }
 const enabledServerIds = keep => Object.values(serverStatus).filter(s => s.enabled !== false && keep(s)).map(s => String(s.id));
 
@@ -7775,14 +7818,25 @@ app.get("/api/public/group/:slug/banners", async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// Admin — list every banner (regardless of active/time window).
-app.get("/api/admin/banners", requireAdmin, async (req, res) => {
+// A manager's banners belong to one of their own pages. Banners for every page
+// (group_id NULL) are for admins.
+async function managesBannerGroup(session, groupId) {
+  if (session.role === "admin") return true;
+  const allowed = await getUserAllowedGroupIds(session.userId, session.role) || [];
+  return groupId !== null && groupId !== undefined && allowed.map(Number).includes(Number(groupId));
+}
+
+// List banners regardless of active/time window: all for admins, their own pages' for managers.
+app.get("/api/admin/banners", requireManager, async (req, res) => {
   try {
+    const allowed = await getUserAllowedGroupIds(req.session.userId, req.session.role);
+    if (allowed && !allowed.length) return res.json([]);
     const [rows] = await db.query(
       `SELECT b.*, g.name AS group_name, g.slug AS group_slug
        FROM status_banners b
        LEFT JOIN status_groups g ON g.id = b.group_id
-       ORDER BY b.active DESC, b.created_at DESC`
+       ${allowed ? "WHERE b.group_id IN (?)" : ""}
+       ORDER BY b.active DESC, b.created_at DESC`, allowed ? [allowed] : []
     );
     res.json(rows);
   } catch(e) { res.status(500).json({ error: e.message }); }
@@ -7810,6 +7864,7 @@ app.post("/api/admin/banners", requireManager, async (req, res) => {
   try { cleanLink = cleanBannerLink(link_url); }
   catch(e) { return res.status(400).json({ error: e.message }); }
   try {
+    if (!(await managesBannerGroup(req.session, group_id ? parseInt(group_id) : null))) return res.status(403).json({ error: OUTSIDE_PAGES });
     const [r] = await db.query(
       `INSERT INTO status_banners
          (group_id, title, message, severity, link_url, link_text,
@@ -7839,8 +7894,12 @@ app.put("/api/admin/banners/:id", requireManager, async (req, res) => {
   const { group_id, title, message, severity, link_url, link_text,
           active, dismissible, starts_at, ends_at } = req.body;
   try {
-    const [rows] = await db.query("SELECT id FROM status_banners WHERE id=?", [req.params.id]);
+    const [rows] = await db.query("SELECT id, group_id FROM status_banners WHERE id=?", [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: "Banner not found" });
+    if (!(await managesBannerGroup(req.session, rows[0].group_id))
+      || (group_id !== undefined && !(await managesBannerGroup(req.session, group_id ? parseInt(group_id) : null)))) {
+      return res.status(403).json({ error: OUTSIDE_PAGES });
+    }
     if (severity && !["info","warning","critical","success"].includes(severity)) {
       return res.status(400).json({ error: "Invalid severity" });
     }
@@ -7904,6 +7963,8 @@ app.post("/api/admin/clear-history", requireAdmin, async (req, res) => {
     await db.query("DELETE FROM status_incidents");
     await db.query("DELETE FROM status_history");
     await db.query("DELETE FROM status_uptime_daily");
+    await saveUptimeFloorDay(NO_FLOOR);
+    uptime30Cache.map = {};
     await db.query("DELETE FROM status_audit_log");
     addAuditLog({
       userId: req.session.userId,

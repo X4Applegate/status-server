@@ -123,8 +123,8 @@ test("admin keeps incident and maintenance browsing in responsive on-page worksp
 
   assert.match(admin, /\.admin-record-layout\{display:grid;/);
   assert.match(admin, /@media\(max-width:980px\)\{[\s\S]*?\.admin-record-layout(?:,[^{]+)?\{grid-template-columns:1fr\}/);
-  assert.match(admin, /data-nav-view="incidents" onclick="showAdminIncidents\(\)"/);
-  assert.match(admin, /data-nav-view="maintenance" onclick="showAdminMaintenance\(\)"/);
+  assert.match(admin, /href="\/admin\/incidents" data-nav-view="incidents"/);
+  assert.match(admin, /href="\/admin\/maintenance" data-nav-view="maintenance"/);
   assert.match(admin, /function showAdminWorkspace\(name\)/);
   assert.match(admin, /button\.setAttribute\("aria-current", "page"\)/);
 });
