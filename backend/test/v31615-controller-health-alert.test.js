@@ -339,7 +339,9 @@ test("the event builder bounds and cleans the names it interpolates", () => {
 // ---------------------------------------------------------------------------
 function buildPayloads() {
   const src = sourceBetween("function fmtWebhookTime", "function detectFormat");
-  return new Function("Date", "URL", `${src}; return buildWebhookPayload;`)(Date, URL);
+  const start = serverSource.indexOf("function escAttrServer(s) {");
+  const escape = serverSource.slice(start, serverSource.indexOf("\n}\n", start) + 3);
+  return new Function("Date", "URL", `${escape}${src}; return buildWebhookPayload;`)(Date, URL);
 }
 
 function controllerEvent(state = "unreadable") {

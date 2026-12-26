@@ -131,7 +131,27 @@ function serializePublicServers(servers, { groupId } = {}) {
     .map(serializePublicServer);
 }
 
+// Failed checks write their raw error into an incident ("connect ECONNREFUSED
+// 10.8.0.1:9108"), and incidents are public. Take network addresses out of text
+// meant for visitors. Hostnames an operator typed are left alone.
+const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)(?::\d{1,5})?/g;
+const IPV6 = /\[?(?<![\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6}))(?![\w:])\]?(?::\d{1,5})?/gi;
+const MAC  = /(?<![0-9a-f])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![0-9a-f])/gi;
+function hideAddresses(text) {
+  if (typeof text !== "string" || !text) return text;
+  const hidden = text.replace(MAC, "device").replace(IPV4, "").replace(IPV6, "");
+  return hidden === text ? text : hidden.replace(/[^\S\n]{2,}/g, " ").replace(/ +([,.;)])/g, "$1").trim();
+}
+// An incident row as visitors get it, with its updates.
+function serializePublicIncident(incident) {
+  const out = { ...incident, title: hideAddresses(incident.title), cause: hideAddresses(incident.cause) };
+  if (Array.isArray(incident.updates)) out.updates = incident.updates.map(update => ({ ...update, message: hideAddresses(update.message) }));
+  return out;
+}
+
 module.exports = {
+  hideAddresses,
+  serializePublicIncident,
   serializePublicCertificate,
   serializePublicCheck,
   serializePublicGroup,

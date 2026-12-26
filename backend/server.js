@@ -22,7 +22,7 @@ const pinoHttp     = require("pino-http");
 const { Agent: UndiciAgent, fetch: undiciFetch } = require("undici");
 const { OAuth2Client } = require("google-auth-library");
 const { buildStatusRss, groupMaintenanceRows } = require("./public-status");
-const { serializePublicGroup, serializePublicServers } = require("./public-status-serializer");
+const { hideAddresses, serializePublicGroup, serializePublicIncident, serializePublicServers } = require("./public-status-serializer");
 
 const app  = express();
 
@@ -3490,22 +3490,22 @@ function buildWebhookPayload(format, evt) {
         </div>
         <div style="padding:24px">
           <table style="width:100%;border-collapse:collapse;font-size:14px;color:#c9d1d9">
-            <tr><td style="padding:8px 0;color:#8b949e;width:100px"><strong>Service:</strong></td><td style="padding:8px 0">${evt.server}</td></tr>
+            <tr><td style="padding:8px 0;color:#8b949e;width:100px"><strong>Service:</strong></td><td style="padding:8px 0">${escAttrServer(evt.server)}</td></tr>
             <tr><td style="padding:8px 0;color:#8b949e"><strong>Status:</strong></td><td style="padding:8px 0">${statusEmoji} ${statusLabel}</td></tr>
-            <tr><td style="padding:8px 0;color:#8b949e"><strong>Target:</strong></td><td style="padding:8px 0;font-family:monospace">${evt.host}</td></tr>
+            <tr><td style="padding:8px 0;color:#8b949e"><strong>Target:</strong></td><td style="padding:8px 0;font-family:monospace">${escAttrServer(evt.host)}</td></tr>
             <tr><td style="padding:8px 0;color:#8b949e"><strong>Time:</strong></td><td style="padding:8px 0">${displayTime}</td></tr>
           </table>
           ${checkDetails || evt.cause ? `
           <div style="margin-top:16px">
             <div style="font-size:13px;font-weight:600;color:#8b949e;margin-bottom:8px">⚠️ Alert Details</div>
-            <pre style="background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px;font-size:12px;color:#c9d1d9;white-space:pre-wrap;margin:0">${checkDetails || evt.cause}</pre>
+            <pre style="background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px;font-size:12px;color:#c9d1d9;white-space:pre-wrap;margin:0">${escAttrServer(checkDetails || evt.cause)}</pre>
           </div>` : ""}
           ${evt.dashboardUrl ? `
           <div style="margin-top:20px">
-            <a href="${evt.dashboardUrl}" style="display:inline-block;padding:10px 20px;background:#238636;color:#fff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600">View Dashboard</a>
+            <a href="${escAttrServer(evt.dashboardUrl)}" style="display:inline-block;padding:10px 20px;background:#238636;color:#fff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600">View Dashboard</a>
           </div>` : ""}
         </div>
-        ${evt.webhookName ? `<div style="padding:12px 24px;border-top:1px solid #30363d;font-size:11px;color:#484f58">Sent by ${evt.webhookName}</div>` : ""}
+        ${evt.webhookName ? `<div style="padding:12px 24px;border-top:1px solid #30363d;font-size:11px;color:#484f58">Sent by ${escAttrServer(evt.webhookName)}</div>` : ""}
       </div>`;
     const text = `${emoji} ${evt.server} ${verb}\n\nService: ${evt.server}\nStatus: ${statusLabel}\nTarget: ${evt.host}\nTime: ${displayTime}\n${checkDetails || evt.cause ? "\nAlert Details:\n" + (checkDetails || evt.cause) : ""}${evt.dashboardUrl ? "\n\nDashboard: " + evt.dashboardUrl : ""}`;
     return { _email: true, subject, html, text };
@@ -4134,19 +4134,21 @@ async function fireSubscriberEmails(evt) {
         ? `${EXTERNAL_URL}/api/public/unsubscribe?token=${sub.unsubscribe_token}`
         : `/api/public/unsubscribe?token=${sub.unsubscribe_token}`;
       const dashUrl = EXTERNAL_URL ? `${EXTERNAL_URL}/dashboard/${sub.slug}` : `/dashboard/${sub.slug}`;
+      // Subscribers are visitors: escape what editors can set, and leave out the
+      // service's address and any address in the check's error text.
+      const cause = hideAddresses(evt.cause);
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:sans-serif;background:#f4f7fb;padding:20px">
         <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #dce6f0;overflow:hidden">
           <div style="background:${evt.isRecovery?"#10b87a":"#ef3d5a"};padding:18px 24px">
-            <h2 style="margin:0;color:#fff;font-size:18px">${emoji} ${evt.server} ${verb}</h2>
+            <h2 style="margin:0;color:#fff;font-size:18px">${emoji} ${escAttrServer(evt.server)} ${verb}</h2>
           </div>
           <div style="padding:20px 24px">
-            <p style="margin:0 0 12px;color:#5a6a7e">A status change was detected on <strong>${sub.group_name}</strong>.</p>
+            <p style="margin:0 0 12px;color:#5a6a7e">A status change was detected on <strong>${escAttrServer(sub.group_name)}</strong>.</p>
             <table style="width:100%;border-collapse:collapse;font-size:13px;color:#2d3a4a">
-              <tr><td style="padding:6px 0;color:#8fa0b5;width:100px">Service</td><td>${evt.server}</td></tr>
-              <tr><td style="padding:6px 0;color:#8fa0b5">Host</td><td>${evt.host || "\u2014"}</td></tr>
+              <tr><td style="padding:6px 0;color:#8fa0b5;width:100px">Service</td><td>${escAttrServer(evt.server)}</td></tr>
               <tr><td style="padding:6px 0;color:#8fa0b5">Status</td><td><strong>${evt.isRecovery?"UP":"DOWN"}</strong></td></tr>
               <tr><td style="padding:6px 0;color:#8fa0b5">Time</td><td>${new Date(evt.time).toLocaleString()}</td></tr>
-              ${evt.cause ? `<tr><td style="padding:6px 0;color:#8fa0b5">Detail</td><td>${evt.cause}</td></tr>` : ""}
+              ${cause ? `<tr><td style="padding:6px 0;color:#8fa0b5">Detail</td><td>${escAttrServer(cause)}</td></tr>` : ""}
             </table>
             <div style="margin-top:20px">
               <a href="${dashUrl}" style="display:inline-block;padding:10px 20px;background:#2a7fff;color:#fff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:600">View Dashboard</a>
@@ -4154,7 +4156,7 @@ async function fireSubscriberEmails(evt) {
           </div>
           <div style="padding:16px 24px;background:#f4f7fb;border-top:1px solid #dce6f0;text-align:center">
             <a href="${unsubUrl}" style="display:inline-block;padding:8px 18px;background:#fff;border:1px solid #d0d9e5;border-radius:6px;color:#5a6a7e;text-decoration:none;font-size:12px;font-weight:500">🔕 Unsubscribe from alerts</a>
-            <div style="margin-top:8px;font-size:11px;color:#b0bec8">You subscribed to alerts for <strong>${sub.group_name}</strong>.</div>
+            <div style="margin-top:8px;font-size:11px;color:#b0bec8">You subscribed to alerts for <strong>${escAttrServer(sub.group_name)}</strong>.</div>
           </div>
         </div>
       </body></html>`;
@@ -7459,7 +7461,8 @@ app.get("/api/public/incidents/:id", allowGroupedOrAuth, async (req, res) => {
         (updatesByIncident[u.incident_id] = updatesByIncident[u.incident_id] || []).push(u);
       }
     }
-    res.json(rows.map(r => ({ ...r, updates: updatesByIncident[r.id] || [] })));
+    const incidents = rows.map(r => ({ ...r, updates: updatesByIncident[r.id] || [] }));
+    res.json(canViewInternalProbeDetails(req) ? incidents : incidents.map(serializePublicIncident));
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -7490,7 +7493,7 @@ async function getPublicIncidentFeed(groupId) {
       (updatesByIncident[update.incident_id] = updatesByIncident[update.incident_id] || []).push(update);
     }
   }
-  const enriched = rows.map(row => ({ ...row, updates: updatesByIncident[row.id] || [] }));
+  const enriched = rows.map(row => serializePublicIncident({ ...row, updates: updatesByIncident[row.id] || [] }));
   return {
     open: enriched.filter(row => !row.ended_at),
     recent: enriched.filter(row => row.ended_at),

@@ -154,9 +154,15 @@ describe("incident resolve: one clock, one guard, never a negative duration", { 
     assert.ok(inc, "the resolved incident is still present");
     assert.ok(inc.ended_at, "the previous test left it closed");
 
-    const updates = await query(app.dbName,
-      "SELECT status, message FROM status_incident_updates WHERE incident_id=? ORDER BY id", [inc.id]);
-    const resolvedUpdates = updates.filter(u => u.status === "resolved");
+    // The winner closes the row first and writes its update in a second statement,
+    // so the row can be seen closed a moment before the update exists. Wait for
+    // that one, then give a second writer time to show up before counting.
+    const readResolved = async () => (await query(app.dbName,
+      "SELECT status, message FROM status_incident_updates WHERE incident_id=? ORDER BY id", [inc.id]))
+      .filter(u => u.status === "resolved");
+    for (const until = Date.now() + 5000; !(await readResolved()).length && Date.now() < until;) await new Promise(r => setTimeout(r, 50));
+    await new Promise(r => setTimeout(r, 1000));
+    const resolvedUpdates = await readResolved();
     assert.equal(resolvedUpdates.length, 1,
       `exactly one writer may close an incident, got ${resolvedUpdates.length} resolved updates: ` +
       JSON.stringify(resolvedUpdates));
