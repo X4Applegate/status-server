@@ -123,8 +123,8 @@ test("admin keeps incident and maintenance browsing in responsive on-page worksp
 
   assert.match(admin, /\.admin-record-layout\{display:grid;/);
   assert.match(admin, /@media\(max-width:980px\)\{[\s\S]*?\.admin-record-layout(?:,[^{]+)?\{grid-template-columns:1fr\}/);
-  assert.match(admin, /data-nav-view="incidents" onclick="showAdminIncidents\(\)"/);
-  assert.match(admin, /data-nav-view="maintenance" onclick="showAdminMaintenance\(\)"/);
+  assert.match(admin, /href="\/admin\/incidents" data-nav-view="incidents"/);
+  assert.match(admin, /href="\/admin\/maintenance" data-nav-view="maintenance"/);
   assert.match(admin, /function showAdminWorkspace\(name\)/);
   assert.match(admin, /button\.setAttribute\("aria-current", "page"\)/);
 });
@@ -172,7 +172,7 @@ test("maintenance workspace preserves authenticated, grant-scoped viewer actions
   assert.match(routes, /app\.put\("\/api\/admin\/maintenance\/:id", requireAuth/);
   assert.match(routes, /app\.delete\("\/api\/admin\/maintenance\/:id", requireAuth/);
   assert.match(routes, /allowedServerIdsFor\(req\.session\)/);
-  assert.match(admin, /onclick="openNewMaintenance\(\)"/);
+  assert.match(admin, /href="\/admin\/maintenance\/new"/);
   assert.match(admin, /onclick="openMaintenanceEditor\(this\.dataset\.maintenanceId\)"/);
   assert.match(admin, /onclick="askDelMaint\(this\.dataset\.maintenanceId\)"/);
 });
@@ -201,17 +201,16 @@ test("admin isolates authenticated caches and escapes service management values"
 
 test("admin overview distinguishes unavailable data and groups maintenance windows", () => {
   assert.match(admin, /overviewIncidents = null/);
-  assert.match(admin, /Incident data unavailable/);
-  assert.match(admin, /Maintenance data unavailable/);
+  assert.match(admin, /Incidents could not be loaded/);
+  assert.match(admin, /The schedule could not be loaded/);
   assert.match(admin, /const groupedWindows = new Map\(\)/);
-  assert.match(admin, /value !== null && value !== undefined/);
   assert.match(admin, /setInterval\(\(\) => \{ if \(sessionRole\) hydrateAdminOverview\(\); \}, 60000\)/);
 });
 
 test("admin incident and overlay controls respect roles and dialog semantics", () => {
   assert.match(admin, /const canMutate = isAdmin\(\)/);
   assert.match(admin, /Read-only access: incident details and updates are visible/);
-  assert.match(admin, /role="dialog" aria-modal="true" aria-labelledby="adminDrawerTitle"/);
+  assert.match(admin, /id="logDrawer" role="dialog" aria-modal="true"/);
   assert.match(admin, /event\.key === "Escape"/);
   assert.match(admin, /_drawerReturnFocus/);
   assert.match(admin, /adminWorkspaceFocusIds/);

@@ -51,7 +51,7 @@
   --red:      #f97066;
   --red-soft: rgba(249,112,102,0.12);
   --mono:     'JetBrains Mono',monospace;
-  --sans:     'Inter',sans-serif;
+  --sans:     'Public Sans',sans-serif;
 }
 body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;font-size:14px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 
@@ -744,10 +744,10 @@ function _shade(hex, amount) {
   const lum         = _luminance(bgColor);
   const isDarkBg    = lum < 0.5;
   // Lighter backgrounds get progressively darker shades for surface contrast; darker backgrounds get lighter ones
-  const shadeStep   = isDarkBg ? 0.12 : -0.06;
+  const shadeStep   = isDarkBg ? 0.05 : -0.03;
   const bg          = bgColor;
-  const bg2         = _shade(bgColor, shadeStep * 1.0);
-  const sidebar     = _shade(bgColor, shadeStep * 1.5);
+  const bg2         = bgColor;
+  const sidebar     = bgColor;
   const surface     = _shade(bgColor, shadeStep * 2.0);
   const surface2    = _shade(bgColor, shadeStep * 2.8);
   const surface3    = _shade(bgColor, shadeStep * 3.5);
@@ -758,6 +758,11 @@ function _shade(hex, amount) {
   const textWhite   = isDarkBg ? "#ffffff" : "#0f1720";
   const border      = isDarkBg ? "rgba(255,255,255,0.12)" : "rgba(20,30,45,0.12)";
   const borderHi    = isDarkBg ? "rgba(255,255,255,0.22)" : "rgba(20,30,45,0.22)";
+  // Status colours follow the background too, or light mode puts a pale banner
+  // under white text on a dark page.
+  const status      = isDarkBg
+    ? { green:"#66cfa0", greenSoft:"#1b3a30", orange:"#f2b958", orangeSoft:"#40321a", red:"#ff8f85", redSoft:"#452423", barUp:"#2f7a5b", barSome:"#e0a03a", barBad:"#f0584c", plan:"#b3aefa" }
+    : { green:"#1c8358", greenSoft:"#e0f2ea", orange:"#9a5b00", orangeSoft:"#fdf0d8", red:"#c02c23", redSoft:"#fde8e6", barUp:"#a5d6bf", barSome:"#e6a02c", barBad:"#d8392f", plan:"#5a55c4" };
 %>
 <style id="custom-bg-overrides">
 /* The class + attribute selector intentionally outranks the later
@@ -776,6 +781,16 @@ html.has-custom-background[data-theme] {
   --text-white:<%= textWhite %> !important;
   --border:    <%= border %> !important;
   --border-hi: <%= borderHi %> !important;
+  --green:     <%= status.green %> !important;
+  --green-soft:<%= status.greenSoft %> !important;
+  --orange:    <%= status.orange %> !important;
+  --orange-soft:<%= status.orangeSoft %> !important;
+  --red:       <%= status.red %> !important;
+  --red-soft:  <%= status.redSoft %> !important;
+  --bar-up:    <%= status.barUp %> !important;
+  --bar-some:  <%= status.barSome %> !important;
+  --bar-bad:   <%= status.barBad %> !important;
+  --plan:      <%= status.plan %> !important;
 }
 </style>
 <% } %>
@@ -784,49 +799,49 @@ html.has-custom-background[data-theme] {
 html{color-scheme:dark}
 html[data-theme="light"]{
   color-scheme:light;
-  --bg:#ffffff!important;
-  --bg2:#ffffff!important;
-  --sidebar:#ffffff!important;
+  --bg:#f1f4f8!important;
+  --bg2:#f1f4f8!important;
+  --sidebar:#f1f4f8!important;
   --surface:#ffffff!important;
-  --surface2:#f7f7f8!important;
-  --surface3:#eef0f2!important;
+  --surface2:#e8edf3!important;
+  --surface3:#dbe2ea!important;
   --input-bg:#ffffff!important;
-  --border:#e3e5e8!important;
-  --border-hi:#c9cdd2!important;
-  --text:#42474f!important;
-  --text-2:#69707a!important;
-  --text-hi:#202328!important;
-  --text-white:#111315!important;
-  --green:#16794a!important;
-  --green-soft:#eef8f2!important;
-  --orange:#a15c00!important;
-  --orange-soft:#fff7e8!important;
-  --red:#b42318!important;
-  --red-soft:#fff1f0!important;
+  --border:#dbe2ea!important;
+  --border-hi:#b9c4d1!important;
+  --text:#3b4857!important;
+  --text-2:#5c6a7b!important;
+  --text-hi:#16202c!important;
+  --text-white:#16202c!important;
+  --green:#1c8358!important;
+  --green-soft:#e0f2ea!important;
+  --orange:#9a5b00!important;
+  --orange-soft:#fdf0d8!important;
+  --red:#c02c23!important;
+  --red-soft:#fde8e6!important;
   --card-shadow:0 1px 2px rgba(16,24,40,.04)!important;
   --card-highlight:transparent!important;
 }
 html[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#0c0d0f!important;
-  --bg2:#0c0d0f!important;
-  --sidebar:#0c0d0f!important;
-  --surface:#141518!important;
-  --surface2:#1b1d21!important;
-  --surface3:#23262b!important;
-  --input-bg:#141518!important;
-  --border:#2a2d32!important;
-  --border-hi:#3b3f46!important;
-  --text:#c1c5cc!important;
-  --text-2:#9298a1!important;
-  --text-hi:#e5e7eb!important;
-  --text-white:#f7f7f8!important;
-  --green:#47cd89!important;
-  --green-soft:#132b20!important;
-  --orange:#fdb022!important;
-  --orange-soft:#30240f!important;
-  --red:#f97066!important;
-  --red-soft:#341918!important;
+  --bg:#141b25!important;
+  --bg2:#141b25!important;
+  --sidebar:#141b25!important;
+  --surface:#1b2430!important;
+  --surface2:#111822!important;
+  --surface3:#2b3746!important;
+  --input-bg:#111822!important;
+  --border:#2b3746!important;
+  --border-hi:#46566a!important;
+  --text:#c3cedb!important;
+  --text-2:#9aa8ba!important;
+  --text-hi:#e9eef5!important;
+  --text-white:#e9eef5!important;
+  --green:#66cfa0!important;
+  --green-soft:#1b3a30!important;
+  --orange:#f2b958!important;
+  --orange-soft:#40321a!important;
+  --red:#ff8f85!important;
+  --red-soft:#452423!important;
   --card-shadow:none!important;
   --card-highlight:transparent!important;
 }
@@ -1086,6 +1101,7 @@ html[data-theme="light"] .theme-icon-dark,html[data-theme="dark"] .theme-icon-li
   .public-resource-grid{grid-template-columns:1fr}.public-resource-head{display:block}
 }
 </style>
+<link rel="stylesheet" href="/assets/css/status.css">
 <%# custom_css is raw CSS. Group save strips "<", but older rows may still hold "</style>"; the CSS escape \3c keeps "<" meaning the same inside CSS strings. %>
 <% if (typeof customCss !== 'undefined' && customCss) { %><style id="group-custom-css"><%- String(customCss).replace(/</g, '\\3c ') %></style><% } %>
 <% if (typeof pageLayout !== 'undefined' && pageLayout === 'minimal') { %>
@@ -1106,7 +1122,7 @@ html[data-theme="light"] .theme-icon-dark,html[data-theme="dark"] .theme-icon-li
 </style>
 <% } %>
 </head>
-<body class="layout-<%= (typeof pageLayout !== 'undefined' && pageLayout) ? pageLayout : 'default' %>">
+<body class="layout-<%= (typeof pageLayout !== 'undefined' && pageLayout) ? pageLayout : 'default' %><%= groupSlug ? '' : ' all-services' %>">
 
 <%- include('partials/topbar-public', {
   adminHref:     adminHref,
@@ -1126,7 +1142,7 @@ html[data-theme="light"] .theme-icon-dark,html[data-theme="dark"] .theme-icon-li
       <section class="status-overview checking" id="statusOverview" aria-labelledby="statusHeadline">
         <div class="overview-top">
           <div class="overview-copy">
-            <div class="overview-kicker"><span class="overview-live-dot"></span><%= (typeof kickerText !== 'undefined' && kickerText) ? kickerText : 'Live service health' %></div>
+            <% if (typeof kickerText !== 'undefined' && kickerText) { %><div class="overview-kicker"><%= kickerText %></div><% } %>
             <h1 class="overview-title" id="statusHeadline">Checking system status</h1>
             <p class="overview-description" id="statusSummaryText">Loading the latest health checks across every monitored service.</p>
             <div class="overview-updated">
@@ -1192,6 +1208,7 @@ html[data-theme="light"] .theme-icon-dark,html[data-theme="dark"] .theme-icon-li
       <div class="sidebar-body" id="sidebarList">
         <!-- populated by JS -->
       </div>
+      <section class="past-incidents" id="pastIncidents" aria-labelledby="pastIncidentsTitle" hidden><h2 id="pastIncidentsTitle">Past incidents</h2><div id="pastIncidentsList"></div></section>
       <section class="public-resource-center" id="statusResourceCenter" aria-labelledby="statusResourcesTitle">
         <div class="public-resource-head">
           <div><h2 class="public-resource-title" id="statusResourcesTitle">Status resources</h2><p class="public-resource-description">Follow service updates, review past events, or reach the operator tools.</p></div>
@@ -1346,15 +1363,17 @@ function updateStatusOverview() {
     signalIcon.innerHTML = alertIcon;
   } else if (down > 0) {
     overview.classList.add("has-outage");
-    headline.textContent = "Some systems are unavailable";
-    summary.textContent = `${down} service${down === 1 ? " is" : "s are"} currently down${degraded ? ` and ${degraded} ${degraded === 1 ? "is" : "are"} degraded` : ""}. The latest results appear below.`;
+    const names = servers.filter(s => s.overall === "down").map(s => s.name);
+    headline.textContent = down === 1 ? `${names[0]} is down` : `${down} services are down`;
+    summary.textContent = `${down > 1 ? `${names.slice(0, 4).join(", ")}${down > 4 ? ` and ${down - 4} more` : ""}. ` : ""}${degraded ? `${degraded} more ${degraded === 1 ? "is" : "are"} degraded. ` : ""}${up} of ${total} services are working.`;
     signal.textContent = "Service disruption";
     signalSub.textContent = `${issues} active issue${issues === 1 ? "" : "s"}`;
     signalIcon.innerHTML = alertIcon;
   } else if (degraded > 0) {
     overview.classList.add("has-issues");
-    headline.textContent = "Some systems are degraded";
-    summary.textContent = `${degraded} service${degraded === 1 ? " is" : "s are"} experiencing reduced performance. All other monitored services are operational.`;
+    const names = servers.filter(s => s.overall === "degraded").map(s => s.name);
+    headline.textContent = degraded === 1 ? `${names[0]} is degraded` : `${degraded} services are degraded`;
+    summary.textContent = `${degraded > 1 ? `${names.slice(0, 4).join(", ")}${degraded > 4 ? ` and ${degraded - 4} more` : ""}. ` : ""}${up} of ${total} services are working normally.`;
     signal.textContent = "Degraded performance";
     signalSub.textContent = `${degraded} affected service${degraded === 1 ? "" : "s"}`;
     signalIcon.innerHTML = alertIcon;
@@ -1368,7 +1387,7 @@ function updateStatusOverview() {
   } else {
     overview.classList.add("all-up");
     headline.textContent = HERO_TITLE || "All systems operational";
-    summary.textContent = `Every monitored service is responding normally. We are continuously checking ${total} service${total === 1 ? "" : "s"} for availability and performance.`;
+    summary.textContent = `${total === 1 ? "The service is" : `All ${total} services are`} working normally.`;
     signal.textContent = "Fully operational";
     signalSub.textContent = `${up} of ${total} online`;
     signalIcon.innerHTML = checkIcon;
@@ -1379,7 +1398,7 @@ function updateStatusOverview() {
   document.getElementById("metricIssues").textContent = issues;
   document.getElementById("metricResponse").textContent = avgResponse === null ? "—" : `${avgResponse}ms`;
   document.getElementById("statusUpdated").textContent = latestCheck
-    ? `Latest check ${latestCheck.toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" })}`
+    ? `Checked ${latestCheck.toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" })}`
     : "Connecting to live updates…";
 }
 
@@ -1938,6 +1957,35 @@ function annotateServiceAreas(){
   });
 }
 
+// -- Daily uptime, one bar per day for 90 days
+let dailyUptime = null;
+async function loadDailyUptime(){
+  try {
+    const response = await fetch(GROUP_SLUG ? `/api/public/group/${encodeURIComponent(GROUP_SLUG)}/days` : "/api/admin/days");
+    if (!response.ok) return;
+    dailyUptime = await response.json();
+    if (servers.length) renderSidebar();
+  } catch (_) { /* current status still shows without the history bars */ }
+}
+function dayBarsHtml(id){
+  if (!dailyUptime) return "";
+  const byDay = dailyUptime.services?.[id] || {};
+  const [year, month, day] = dailyUptime.today.split("-").map(Number);
+  let known = 0, sum = 0, bars = "";
+  for (let i = 89; i >= 0; i--) {
+    const date = new Date(year, month - 1, day - i);
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    const up = byDay[key];
+    if (up !== undefined) { known += 1; sum += up; }
+    const cls = up === undefined ? "none" : up >= 99.9 ? "" : up >= 98 ? "some" : "bad";
+    bars += `<i class="${cls}" title="${date.toLocaleDateString(undefined, { month:"short", day:"numeric" })}: ${up === undefined ? "no checks" : `${up}% up`}"></i>`;
+  }
+  const average = known ? `${Math.floor(sum / known * 100) / 100}% uptime` : "No history yet";
+  return `<div class="day-bars" role="img" aria-label="${average}">${bars}</div><div class="day-labels"><span class="d90">90 days ago</span><span class="d45">45 days ago</span><span>${average}</span><span>Today</span></div>`;
+}
+loadDailyUptime();
+setInterval(loadDailyUptime, 10 * 60 * 1000);
+
 // -- Sidebar
 function renderSidebar(){
   const el   = document.getElementById("sidebarList");
@@ -1959,11 +2007,6 @@ function renderSidebar(){
 
   // Helper that renders one server card
   const renderRow = (s) => {
-    const hb = (s.uptimeHistory || []);
-    const pad = Math.max(0, 90 - hb.length);
-    const dots = [...Array(pad).fill(null).map(() => `<div class="srv-hb-dot pending"></div>`),
-      ...hb.map(ok => `<div class="srv-hb-dot ${ok ? "up" : "down"}"></div>`)
-    ].join("");
     const certChk = (s.checks || []).find(c => c.cert && typeof c.cert.days_left === 'number');
     const certDays = certChk ? certChk.cert.days_left : null;
     const certHtml = certDays !== null
@@ -1979,13 +2022,12 @@ function renderSidebar(){
       ? `<span class="srv-fact response ${latestMs<150?"fast":latestMs<400?"ok":"slow"}"><span class="srv-fact-label">Response</span><span class="srv-fact-value">${latestMs}ms</span></span>`
       : "";
     const badgeCls  = s.maintenance ? "pending" : s.flapping ? "degraded" : (s.overall || "pending");
-    const statusLabels = { up:"Operational", down:"Outage", degraded:"Degraded", pending:"Checking" };
+    const statusLabels = { up:"Working", down:"Down", degraded:"Degraded", pending:"Checking" };
     const badgeText = s.maintenance ? "Maintenance" : s.flapping ? "Unstable" : (statusLabels[s.overall] || "Checking");
-    const maintTag  = s.maintenance ? ` <span title="Scheduled maintenance — alerts suppressed" aria-label="Scheduled maintenance">🔧</span>` : "";
+    const maintTag  = s.maintenance ? ` <span class="srv-maint">Maintenance</span>` : "";
     const hostHtml = sidebarSession.loggedIn && s.host
       ? `<span class="srv-fact"><span class="srv-fact-label">Host</span><span class="srv-fact-value">${escapeHtml(s.host)}</span></span>`
       : "";
-    const recentCount = Math.min(90, hb.length);
     return `
     <div class="srv-row ${s.id===selectedId?"active":""}" data-server-id="${s.id}" data-status="${s.maintenance?'maintenance':(s.overall||'pending')}" role="button" tabindex="0" onclick="selectServer('${s.id}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();selectServer('${s.id}')}" aria-label="View ${escapeHtml(s.name)} status details">
       <div class="srv-card-top">
@@ -2001,15 +2043,8 @@ function renderSidebar(){
           <button class="pin-btn ${isPinned ? 'pinned' : ''}" onclick="togglePin('${s.id}',event)" title="${isPinned ? 'Unpin' : 'Pin to top'}" aria-label="${isPinned ? 'Unpin' : 'Pin'} ${escapeHtml(s.name)}">${isPinned ? '&#9733;' : '&#9734;'}</button>
         </div>
       </div>
-      <div class="srv-facts">${hostHtml}${msHtml}${certHtml}</div>
-      <div class="srv-sparkline-wrap">
-        <div class="srv-card-section-head"><span>24-hour response</span><span>Latency trend</span></div>
-        <canvas class="srv-sparkline" id="spark-${s.id}" width="200" height="20" title="24-hour response-time trend"></canvas>
-      </div>
-      <div class="srv-card-section">
-        <div class="srv-card-section-head"><span>Recent checks</span><span>${recentCount} of 90 probes</span></div>
-        <div class="srv-hb-bar" aria-hidden="true">${dots}</div>
-      </div>
+      ${hostHtml || certHtml || (sidebarSession.loggedIn && msHtml) ? `<div class="srv-facts">${hostHtml}${msHtml}${certHtml}</div>` : ""}
+      ${dayBarsHtml(s.id)}
     </div>`;
   };
 
@@ -2102,7 +2137,6 @@ function renderSidebar(){
     updateMapBtnVisibility();
     annotateServiceAreas();
     applyServerFilters();
-    requestAnimationFrame(() => refreshSparklines());
     return;
   }
 
@@ -2146,7 +2180,7 @@ function renderSidebar(){
             <div class="srv-subgroup ${isC ? 'collapsed' : ''}">
               <div class="srv-subgroup-head" onclick="toggleGroup('${subId}')">
                 <span class="srv-subgroup-bar" style="background:${barColor}"></span>
-                <span class="srv-subgroup-name">${key}</span>
+                <span class="srv-subgroup-name">${escapeHtml(key)}</span>
                 <span class="srv-subgroup-count">${sitems.length}</span>
                 <span class="srv-subgroup-chevron"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
               </div>
@@ -2232,7 +2266,6 @@ function renderSidebar(){
   updateMapBtnVisibility();
   annotateServiceAreas();
   applyServerFilters();
-  requestAnimationFrame(() => refreshSparklines());
 }
 
 // -- Select server
@@ -2353,7 +2386,7 @@ function retryServerDetail(){
 // -- Skeleton while loading
 function renderDetailSkeleton(s){
   document.getElementById("mainArea").innerHTML = `
-    <button class="back-btn" onclick="showServerList()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>All Servers</button>
+    <button class="back-btn" onclick="showServerList()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>All services</button>
     <div class="detail-header">
       <div>
         <div class="detail-name">${escapeHtml(s.name)}</div>
@@ -2464,7 +2497,7 @@ function renderDetail(s, uptime, heartbeat, incidents, responseSeries, loadError
   const lastChecked = s.lastChecked ? `Last checked ${new Date(s.lastChecked).toLocaleTimeString()}` : "Not yet checked";
 
   document.getElementById("mainArea").innerHTML = `
-    <button class="back-btn" onclick="showServerList()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>All Servers</button>
+    <button class="back-btn" onclick="showServerList()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>All services</button>
     <div class="detail-header">
       <div>
         <div class="detail-name">${escapeHtml(s.name)}</div>
@@ -2479,7 +2512,7 @@ function renderDetail(s, uptime, heartbeat, incidents, responseSeries, loadError
             <div class="status-big-time">${lastChecked}</div>
           </div>
         </div>
-        ${sidebarSession.loggedIn ? `<a href="/admin?edit=${s.id}" class="edit-server-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Server</a>` : ""}
+        ${sidebarSession.loggedIn ? `<a href="/admin?edit=${s.id}" class="edit-server-btn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit</a>` : ""}
       </div>
     </div>
 
@@ -2570,15 +2603,6 @@ function renderDetail(s, uptime, heartbeat, incidents, responseSeries, loadError
 }
 
 
-// -- Sidebar sparklines (mini 24h response-time lines on each server card) ----
-const _sparkCache = {};
-const _sparkQueue = new Set();
-let _sparkTimer = null;
-function queueSparkline(id){ _sparkQueue.add(id); if(!_sparkTimer) _sparkTimer=setTimeout(flushSparklines,80); }
-async function flushSparklines(){ _sparkTimer=null; const ids=[..._sparkQueue]; _sparkQueue.clear(); await Promise.all(ids.map(id=>loadSparkline(id))); }
-async function loadSparkline(id){ const now=Date.now(); const c=_sparkCache[id]; if(c&&now-c.ts<5*60*1000){drawSparkline(id,c.data);return;} try{ const data=await fetch(`/api/public/response/${id}`).then(r=>r.json()).catch(()=>[]); _sparkCache[id]={ts:now,data}; drawSparkline(id,data); }catch(e){} }
-function drawSparkline(id,data){ const canvas=document.getElementById(`spark-${id}`); if(!canvas)return; const pts=(data||[]).map(d=>d.avg_ms).filter(v=>v!=null); if(!pts.length){canvas.style.display='none';return;} canvas.style.display='block'; const dpr=window.devicePixelRatio||1; const W=canvas.parentElement.clientWidth||180; const H=20; canvas.width=W*dpr; canvas.height=H*dpr; canvas.style.width=W+'px'; canvas.style.height=H+'px'; const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W,H); const maxV=Math.max(...pts); const minV=Math.min(...pts); const range=maxV-minV||1; const PAD=1; const xOf=(i)=>PAD+(i/(pts.length-1||1))*(W-PAD*2); const yOf=(v)=>PAD+(1-(v-minV)/range)*(H-PAD*2); const grad=ctx.createLinearGradient(0,0,0,H); grad.addColorStop(0,'rgba(42,127,255,0.25)'); grad.addColorStop(1,'rgba(42,127,255,0)'); ctx.beginPath(); pts.forEach((v,i)=>i===0?ctx.moveTo(xOf(i),yOf(v)):ctx.lineTo(xOf(i),yOf(v))); ctx.lineTo(xOf(pts.length-1),H); ctx.lineTo(xOf(0),H); ctx.closePath(); ctx.fillStyle=grad; ctx.fill(); ctx.beginPath(); pts.forEach((v,i)=>i===0?ctx.moveTo(xOf(i),yOf(v)):ctx.lineTo(xOf(i),yOf(v))); ctx.strokeStyle='rgba(42,127,255,0.7)'; ctx.lineWidth=1.5; ctx.lineJoin='round'; ctx.stroke(); }
-function refreshSparklines(){ servers.forEach(s=>queueSparkline(s.id)); }
 // -- Simple canvas chart with hover crosshair (no external libs)
 let _chartState = null;
 
@@ -2934,7 +2958,19 @@ function renderIncidentSummary(incidents){
   const icon = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 2.9 1.8 17a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 2.9a2 2 0 0 0-3.4 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
   host.hidden = false;
   host.className = "incident-summary visible";
-  host.innerHTML = `<div class="incident-summary-icon">${icon}</div><div><div class="incident-summary-kicker">Active incident</div><div class="incident-summary-title">${escapeHtml(title)}</div><div class="incident-summary-meta"><span>${escapeHtml(incident.server_name || "Affected service")}</span><span>${escapeHtml(incident.status || "investigating")} · started ${escapeHtml(started)}${extra}</span></div></div><a class="incident-summary-link" href="/dashboard/${encodeURIComponent(GROUP_SLUG)}/incidents#incident-${encodeURIComponent(incident.id)}">View update</a>`;
+  host.innerHTML = `<div class="incident-summary-icon">${icon}</div><div><div class="incident-summary-kicker">Active incident</div><div class="incident-summary-title">${escapeHtml(title)}</div><div class="incident-summary-meta"><span>${escapeHtml(incident.server_name || "Affected service")}</span><span>${escapeHtml(incident.status || "investigating")} · started ${escapeHtml(started)}${extra}</span></div></div><a class="incident-summary-link" href="/dashboard/${encodeURIComponent(GROUP_SLUG)}/incidents#incident-${encodeURIComponent(incident.id)}">See updates</a>`;
+}
+
+function renderPastIncidents(incidents){
+  const host = document.getElementById("pastIncidents");
+  if (!host) return;
+  host.hidden = !incidents.length;
+  document.getElementById("pastIncidentsList").innerHTML = incidents.slice(0, 5).map(incident => {
+    const last = (incident.updates || []).filter(update => update.message && !/^Automated check failed/i.test(update.message)).at(-1);
+    const minutes = Math.max(1, Math.round((incident.duration_s || 0) / 60));
+    const lasted = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
+    return `<a class="past-incident" href="/dashboard/${encodeURIComponent(GROUP_SLUG)}/incidents#incident-${encodeURIComponent(incident.id)}"><b>${escapeHtml(incident.title || `${incident.server_name || "A service"} had a problem`)}</b><span>${escapeHtml(new Date(incident.started_at).toLocaleString(undefined, { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }))}, lasted ${lasted}.${last ? ` ${escapeHtml(last.message)}` : ""}</span></a>`;
+  }).join("");
 }
 
 async function loadPublicIncidents(){
@@ -2944,6 +2980,7 @@ async function loadPublicIncidents(){
     if (!response.ok) throw new Error("Incident feed unavailable");
     const payload = await response.json();
     renderIncidentSummary(payload && Array.isArray(payload.open) ? payload.open : []);
+    renderPastIncidents(payload && Array.isArray(payload.recent) ? payload.recent : []);
   } catch (_) {
     // Current service health remains available if the incident feed is offline.
   }
@@ -3003,10 +3040,6 @@ setInterval(loadPublicIncidents, 60 * 1000);
   <div class="enterprise-footer-inner">
     <span>Live availability and incident communication powered by Applegate Monitor.</span>
     <nav class="enterprise-footer-links" aria-label="Status page resources">
-      <% if (typeof groupSlug !== 'undefined' && groupSlug) { %>
-        <a href="/dashboard/<%= groupSlug %>/incidents">Status history</a>
-        <a href="/dashboard/<%= groupSlug %>/feed.rss" type="application/rss+xml">RSS feed</a>
-      <% } %>
       <a href="<%- privacyUrl || '/privacy' %>">Privacy</a>
       <a href="<%- termsUrl || '/terms' %>">Terms</a>
       <a href="https://github.com/X4Applegate/status-server" target="_blank" rel="noopener">GitHub</a>

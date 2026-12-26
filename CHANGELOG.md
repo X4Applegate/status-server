@@ -6,6 +6,34 @@ All notable changes to this project are documented here.
 
 ---
 
+## [4.0.0] — 2026-12-26
+
+A redesign of every page. Settings, data, addresses of status pages and the API stay the same.
+
+### Added
+- **Every admin section, service, incident, form and settings section has its own address**, such as `/admin/services/<id>` or `/admin/incidents/42`. Refresh, back, bookmarks and "open in new tab" work. Old `/admin?edit=` links still work.
+- **New dashboard.** The top line names what is down and for how long. Below it, every service is a line on one shared 24-hour or 7-day timeline, so failures with the same cause line up.
+- **Services page** with search, status and status-page filters, tags, and bulk pause, resume, status and delete.
+- **90 days of daily uptime** on each service page and on the public status pages, and recent past incidents on public pages.
+- **Uptime targets** and **Quiet hours** have pages. Both features existed, but had no working link.
+
+### Changed
+- One sidebar replaces the top bar and its buttons. Omada, UniFi and Square are under Integrations; people and API keys are together.
+- Forms open as pages instead of drawers, and warn before you leave with unsaved changes.
+- Public pages are simpler and work better on phones. Page branding, layouts, custom domains and custom CSS still apply. Custom CSS that targeted small details of the old cards may need a look.
+- The font is served by the app. Pages no longer contact Google Fonts.
+- A service's history is loaded only on its own page, and live updates redraw at most every 3 seconds.
+
+### Fixed
+- **Creating an incident by hand failed**, because the form read its title from the wrong element.
+- **Saving a person as Manager was refused**, although the form offered it.
+- **Managers can open Announcements** for their own pages. The menu showed it, but it always failed.
+- **"Clear all history" left the daily uptime totals behind**, so days from before a clear still counted in the 30-day figure. They are now cleared too, and days before an earlier clear are ignored.
+
+### Security
+- Tags and sub-section names could run script in the admin and all-services pages. Both are set by people who can edit services. They are now escaped.
+- Managers could change, pause, delete or move services outside their assigned status pages, put such services on a new page, and post announcements on every page. Each of these now checks the manager's pages. Deleting and moving in bulk is for admins.
+
 ## [3.16.20] — 2026-12-24
 
 ### Changed

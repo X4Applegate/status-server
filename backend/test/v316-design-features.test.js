@@ -156,9 +156,9 @@ test("tag filter bar HTML is injected into sidebar", () => {
 
 // ── Admin HTML: open incidents KPI tile ──────────────────────────────────────
 
-test("5th KPI tile for open incidents is present", () => {
-  assert.match(adminSource, /id="adminMetricOpenIncidents"/);
-  assert.match(adminSource, /Open incidents/);
+test("the menu shows how many incidents are open", () => {
+  assert.match(adminSource, /id="navIncidentCount"|'navIncidentCount'/);
+  assert.match(adminSource, /function setNavIncidentCount\(count\)/);
 });
 
 // ── Admin HTML: incident toolbar buttons ─────────────────────────────────────
@@ -241,8 +241,8 @@ test("resolveAllIncidents POSTs to /api/admin/incidents/resolve-all", () => {
 
 // ── Admin JS: open incidents KPI update ──────────────────────────────────────
 
-test("adminMetricOpenIncidents is updated from incident list", () => {
-  assert.match(adminSource, /adminMetricOpenIncidents/);
+test("the open-incident count is updated from the incident list", () => {
+  assert.match(adminSource, /setNavIncidentCount\(openCount\)/);
   assert.match(adminSource, /openCount/);
 });
 

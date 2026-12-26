@@ -146,8 +146,7 @@ test("seed query loads 2 days of history (not just 1 hour)", () => {
   assert.doesNotMatch(seedBlock, /INTERVAL 1 HOUR/);
 });
 
-test("public status page calculates uptime dots from 90 checks", () => {
-  assert.match(indexSource, /Math\.max\(0,\s*90\s*-\s*hb\.length\)/);
-  assert.match(indexSource, /Math\.min\(90,\s*hb\.length\)/);
-  assert.match(indexSource, /of 90 probes/);
+test("public status page shows one bar per day for 90 days", () => {
+  assert.match(indexSource, /for \(let i = 89; i >= 0; i--\)/);
+  assert.match(indexSource, /up === undefined \? "none"/, "a day without checks must not look like an up day");
 });
