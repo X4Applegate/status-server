@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ---
 
-## [4.0.0] — Unreleased
+## [4.0.0] — 2026-12-26
 
 A redesign of every page. Settings, data, addresses of status pages and the API stay the same.
 
