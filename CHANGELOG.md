@@ -6,6 +6,13 @@ All notable changes to this project are documented here.
 
 ---
 
+## [4.0.1] — 2026-12-26
+
+### Security
+- **Incidents on public pages, in the RSS feed and in subscriber emails no longer show network addresses.** A failed check writes its raw error into the incident, such as `connect ECONNREFUSED 10.0.0.5:9108`. Visitors now see the text without IP and MAC addresses. Signed-in users still see everything.
+- **Alert emails escape service and page names.** People who can edit services set them, so they could put their own HTML into emails sent to subscribers.
+- Subscriber emails no longer include the service's address.
+
 ## [4.0.0] — 2026-12-26
 
 A redesign of every page. Settings, data, addresses of status pages and the API stay the same.
